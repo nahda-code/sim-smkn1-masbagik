@@ -63,4 +63,16 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('presensi/koreksi', 'Presensi\PresensiController::manualCorrection', ['filter' => 'role:admin,piket,wali_kelas']);
     $routes->get('presensi/pengaturan', 'Presensi\PresensiController::pengaturan', ['filter' => 'role:admin']);
     $routes->post('presensi/pengaturan', 'Presensi\PresensiController::savePengaturan', ['filter' => 'role:admin']);
+
+    // Portal Lapor Guru & E-BK
+    $routes->get('lapor', 'Lapor\LaporController::index');
+    $routes->post('lapor/store', 'Lapor\LaporController::store');
+
+    $routes->get('bk/validasi', 'Bk\BkController::validasi', ['filter' => 'role:admin,kesiswaan,bk,wali_kelas']);
+    $routes->post('bk/validasi/decide/(:num)', 'Bk\BkController::decideValidasi/$1', ['filter' => 'role:admin,kesiswaan,bk,wali_kelas']);
+    $routes->get('bk', 'Bk\BkController::index', ['filter' => 'role:admin,kesiswaan,bk,wali_kelas,guru_wali']);
+    $routes->post('bk/surat/generate', 'Bk\BkController::generateSurat', ['filter' => 'role:admin,kesiswaan,bk']);
+    $routes->post('bk/prestasi/store', 'Bk\BkController::storePrestasi', ['filter' => 'role:admin,kesiswaan,bk,guru']);
+    $routes->get('bk/konseling', 'Bk\BkController::konseling', ['filter' => 'role:bk']);
+    $routes->post('bk/konseling/store', 'Bk\BkController::storeKonseling', ['filter' => 'role:bk']);
 });
