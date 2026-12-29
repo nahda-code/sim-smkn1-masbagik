@@ -75,4 +75,14 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->post('bk/prestasi/store', 'Bk\BkController::storePrestasi', ['filter' => 'role:admin,kesiswaan,bk,guru']);
     $routes->get('bk/konseling', 'Bk\BkController::konseling', ['filter' => 'role:bk']);
     $routes->post('bk/konseling/store', 'Bk\BkController::storeKonseling', ['filter' => 'role:bk']);
+
+    // Sarpras Bengkel & Perpustakaan
+    $routes->get('sarpras', 'Sarpras\SarprasController::index', ['filter' => 'role:admin,sarpras']);
+    $routes->get('perpus', 'Sarpras\SarprasController::perpus', ['filter' => 'role:admin,perpus']);
+    $routes->post('sarpras/barang/store', 'Sarpras\SarprasController::storeBarang', ['filter' => 'role:admin,sarpras,perpus']);
+    $routes->post('sarpras/borrow', 'Sarpras\SarprasController::borrow', ['filter' => 'role:admin,sarpras,perpus']);
+    $routes->post('sarpras/return/(:num)', 'Sarpras\SarprasController::returnItems/$1', ['filter' => 'role:admin,sarpras,perpus']);
+    $routes->get('sarpras/maintenance', 'Sarpras\SarprasController::maintenance', ['filter' => 'role:admin,sarpras,perpus']);
+    $routes->post('sarpras/maintenance/resolve/(:num)', 'Sarpras\SarprasController::resolveMaintenance/$1', ['filter' => 'role:admin,sarpras,perpus']);
+    $routes->get('sarpras/stiker', 'Sarpras\SarprasController::printStickers', ['filter' => 'role:admin,sarpras,perpus']);
 });

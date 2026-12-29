@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Controllers\Sarpras;
+
+use App\Controllers\BaseSimController;
+use App\Libraries\SirkulasiService;
+
+class SarprasController extends BaseSimController
+{
+    public function index()
+    {
+        return $this->renderWorkspace('sarpras', 'Sarpras Bengkel & Kantor Sarana (Double-Scan)');
+    }
+
+    public function perpus()
+    {
+        return $this->renderWorkspace('perpus', 'Perpustakaan Sekolah (Sirkulasi Double-Scan)');
+    }
+
+    private function renderWorkspace(string $mode, string $title)
+    {
+        $taId = (int) $this->auth->activeTahunAjaran()['id'];
+        $unitFilter = (int) $this->request->getGet('unit');
+
+        $unitsBuilder = $this->db->table('aset_unit');
+        if ($mode === 'perpus') {
+            $unitsBuilder->where('jenis', 'perpustakaan');
+        } else {
+            $unitsBuilder->whereIn('jenis', ['bengkel', 'sarpras']);
+        }
+        $units   = $unitsBuilder->orderBy('nama_unit', 'ASC')->get()->getResultArray();
+        $unitIds = array_map(static fn (array $u): int => (int) $u['id'], $units);
+
+        $barangBuilder = $this->db->table('aset_barang b')
+            ->select('b.*, u.nama_unit, u.jenis AS jenis_unit')
+            ->join('aset_unit u', 'u.id = b.id_unit')
+            ->orderBy('b.kode_barcode', 'ASC');
+        if ($unitFilter > 0) {
+            $barangBuilder->where('b.id_unit', $unitFilter);
+        } elseif ($unitIds !== []) {
+            $barangBuilder->whereIn('b.id_unit', $unitIds);
+        }
+
+        $peminjamanBuilder = $this->db->table('sirkulasi_peminjaman p')
+            ->select('p.*, u.nama_unit')
+            ->join('aset_unit u', 'u.id = p.id_unit', 'left')
+            ->where('p.id_tahun_ajaran', $taId)
+            ->orderBy('p.id', 'DESC')
+            ->limit(30);
+        if ($unitIds !== []) {
+            $peminjamanBuilder->whereIn('p.id_unit', $unitIds);
+        }
+        $peminjamans = $peminjamanBuilder->get()->getResultArray();
+
+        $detailsByPinjam = [];
+        foreach ($peminjamans as $p) {
+            $detailsByPinjam[(int) $p['id']] = $this->db->table('sirkulasi_detail')
+                ->where('id_peminjaman', (int) $p['id'])
+                ->get()->getResultArray();
+        }
+
+        return view('sarpras/index', $this->viewData($title, $mode, [
+            'mode'            => $mode,
+            'units'           => $units,
+            'unitFilter'      => $unitFilter,
+            'barangs'         => $barangBuilder->get()->getResultArray(),
+            'peminjamans'     => $peminjamans,
+            'detailsByPinjam' => $detailsByPinjam,
+        ]));
+    }
+
+    public function storeBarang()
+    {
+        $mode = (string) ($this->request->getPost('mode') ?: 'sarpras');
+        $kode = strtoupper(trim((string) $this->request->getPost('kode_barcode')));
+        $nama = trim((string) $this->request->getPost('nama_barang'));
+        $stok = max(1, (int) $this->request->getPost('stok_total'));
+        if ($kode === '' || $nama === '') {
+            return redirect()->back()->with('error', 'Kode barcode dan nama barang/buku wajib diisi.');
+        }
+
+        $this->db->table('aset_barang')->insert([
+            'id_unit'       => (int) $this->request->getPost('id_unit'),
+            'kode_barcode'  => $kode,
+            'nama_barang'   => $nama,
+            'kategori'      => trim((string) $this->request->getPost('kategori')),
+            'stok_total'    => $stok,
+            'stok_tersedia' => $stok,
+            'kondisi_baik'  => $stok,
+            'lokasi_rak'    => trim((string) $this->request->getPost('lokasi_rak')),
+            'created_at'    => date('Y-m-d H:i:s'),
+        ]);
+
+        return redirect()->to(site_url($mode === 'perpus' ? 'perpus' : 'sarpras'))->with('success', "Aset/Buku {$kode} berhasil ditambahkan.");
+    }
+
+    public function borrow()
+    {
+        $mode        = (string) ($this->request->getPost('mode') ?: 'sarpras');
+        $citizenCode = trim((string) $this->request->getPost('citizen_code'));
+        $rawItems    = (string) $this->request->getPost('item_codes');
+        $itemCodes   = preg_split('/[\s,;]+/', $rawItems) ?: [];
+        $dueAt       = str_replace('T', ' ', (string) ($this->request->getPost('batas_kembali') ?: date('Y-m-d 15:00:00')));
+
+        $svc = new SirkulasiService($this->db);
+        $res = $svc->borrow($citizenCode, $itemCodes, $dueAt, (int) ($this->auth->currentUser()['id'] ?? 0));
+
+        if (! $res['ok']) {
+            return redirect()->back()->withInput()->with('error', $res['message']);
+        }
+        return redirect()->to(site_url($mode === 'perpus' ? 'perpus' : 'sarpras'))
+            ->with('success', "Peminjaman {$res['kode_transaksi']} a.n {$res['citizen']['nama']} ({$res['count']} item) tersimpan.");
+    }
+
+    public function returnItems(int $peminjamanId)
+    {
+        $mode     = (string) ($this->request->getPost('mode') ?: 'sarpras');
+        $kondisi  = (array) $this->request->getPost('kondisi');
+        $catatan  = (array) $this->request->getPost('catatan');
+        $payload  = [];
+        foreach ($kondisi as $detId => $k) {
+            $payload[(int) $detId] = ['kondisi' => (string) $k, 'catatan' => (string) ($catatan[$detId] ?? '')];
+        }
+
+        $svc = new SirkulasiService($this->db);
+        $res = $svc->returnItems($peminjamanId, $payload, (int) ($this->auth->currentUser()['id'] ?? 0));
+        if (! $res['ok']) {
+            return redirect()->back()->with('error', $res['message']);
+        }
+        $msg = 'Pengembalian berhasil dicatat.';
+        if (($res['maintenance_created'] ?? 0) > 0) {
+            $msg .= " {$res['maintenance_created']} tiket masuk Log Pemeliharaan.";
+        }
+        return redirect()->to(site_url($mode === 'perpus' ? 'perpus' : 'sarpras'))->with('success', $msg);
+    }
+
+    public function maintenance()
+    {
+        $rows = $this->db->table('aset_maintenance m')
+            ->select('m.*, b.kode_barcode, b.nama_barang, u.nama_unit')
+            ->join('aset_barang b', 'b.id = m.id_barang')
+            ->join('aset_unit u', 'u.id = b.id_unit', 'left')
+            ->orderBy('m.id', 'DESC')
+            ->get()->getResultArray();
+
+        return view('sarpras/maintenance', $this->viewData('Log Pemeliharaan & Kondisi Aset', 'sarpras_maint', [
+            'rows' => $rows,
+        ]));
+    }
+
+    public function resolveMaintenance(int $id)
+    {
+        $ticket = $this->db->table('aset_maintenance')->where('id', $id)->get()->getRowArray();
+        if ($ticket && $ticket['status'] !== 'selesai') {
+            $this->db->table('aset_maintenance')->where('id', $id)->update([
+                'status'      => 'selesai',
+                'resolved_at' => date('Y-m-d H:i:s'),
+            ]);
+            $barang = $this->db->table('aset_barang')->where('id', (int) $ticket['id_barang'])->get()->getRowArray();
+            if ($barang) {
+                $this->db->table('aset_barang')->where('id', (int) $barang['id'])->update([
+                    'stok_tersedia' => min((int) $barang['stok_total'], (int) $barang['stok_tersedia'] + 1),
+                    'kondisi_baik'  => min((int) $barang['stok_total'], (int) $barang['kondisi_baik'] + 1),
+                ]);
+            }
+        }
+        return redirect()->to(site_url('sarpras/maintenance'))->with('success', 'Aset selesai diperbaiki dan stok tersedia telah dipulihkan.');
+    }
+
+    public function printStickers()
+    {
+        $rawIds = (string) $this->request->getGet('ids');
+        $ids    = array_values(array_filter(array_map('intval', explode(',', $rawIds))));
+        $b      = $this->db->table('aset_barang b')
+            ->select('b.*, u.nama_unit')
+            ->join('aset_unit u', 'u.id = b.id_unit', 'left')
+            ->orderBy('b.kode_barcode', 'ASC');
+        if ($ids !== []) {
+            $b->whereIn('b.id', $ids);
+        }
+        return view('sarpras/stiker_print', ['items' => $b->get()->getResultArray()]);
+    }
+}

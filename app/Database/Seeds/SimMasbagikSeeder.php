@@ -67,7 +67,11 @@ class SimMasbagikSeeder extends Seeder
         ]);
 
         // 6. Users SSO (password default seluruh akun demo: "Sim12345!")
-        $pw = password_hash('Sim12345!', PASSWORD_BCRYPT);
+        static $cachedPw = null;
+        if ($cachedPw === null) {
+            $cachedPw = password_hash('Sim12345!', PASSWORD_BCRYPT);
+        }
+        $pw = $cachedPw;
         $this->db->table('users')->insertBatch([
             ['id' => 1,  'username' => 'admin',      'password_hash' => $pw, 'nama_lengkap' => 'Satriawan (Admin Operator)', 'role' => 'admin',          'extra_roles' => null,                  'guru_id' => null, 'is_active' => 1, 'created_at' => $now],
             ['id' => 2,  'username' => 'piket',      'password_hash' => $pw, 'nama_lengkap' => 'Hendra Wijaya, A.Md.',       'role' => 'piket',          'extra_roles' => null,                  'guru_id' => 9,    'is_active' => 1, 'created_at' => $now],
