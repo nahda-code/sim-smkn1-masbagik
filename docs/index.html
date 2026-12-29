@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIM Terpadu &amp; Muara SPMI — SMKN 1 Masbagik (Demo Interaktif)</title>
+  <meta name="description" content="Demo Interaktif Sistem Informasi Sekolah Terpadu & Muara SPMI SMKN 1 Masbagik — 9 Modul Lengkap Fase 1–4.">
+  <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
+  <link rel="stylesheet" href="assets/vendor/bootstrap-icons/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="assets/css/sim-theme.css">
+</head>
+<body>
+<div class="sim-shell">
+  <aside class="sim-sidebar" id="simSidebar">
+    <div class="sim-sidebar-brand">
+      <img src="assets/img/logo-smkn1-masbagik.png" alt="Logo SMKN 1 Masbagik" class="sim-brand-logo">
+      <div class="sim-brand-text">
+        <div class="sim-brand-title">SMKN 1 MASBAGIK</div>
+        <div class="sim-brand-sub">Portal Terpadu &amp; SPMI</div>
+      </div>
+    </div>
+
+    <nav class="sim-sidebar-nav">
+      <div class="sim-nav-section">Utama</div>
+      <a href="javascript:void(0)" data-nav="portal" onclick="SimDemo.go('portal')" class="sim-nav-link active">
+        <i class="bi bi-grid-1x2-fill"></i><span>Dashboard Portal</span>
+      </a>
+
+      <div class="sim-nav-section">Master Data &amp; Kartu</div>
+      <a href="javascript:void(0)" data-nav="master" onclick="SimDemo.go('master','siswa')" class="sim-nav-link">
+        <i class="bi bi-people"></i><span>Master &amp; Kartu CR80</span>
+      </a>
+
+      <div class="sim-nav-section">E-Presensi &amp; WA</div>
+      <a href="javascript:void(0)" data-nav="presensi_scan" onclick="SimDemo.go('presensi_scan')" class="sim-nav-link">
+        <i class="bi bi-qr-code-scan"></i><span>Kios Scan Gerbang</span>
+      </a>
+      <a href="javascript:void(0)" data-nav="presensi_rekap" onclick="SimDemo.go('presensi_rekap','izin')" class="sim-nav-link">
+        <i class="bi bi-clipboard2-check"></i><span>Rekap &amp; Validasi Izin</span>
+        <span class="sim-nav-pill sim-badge-amber" id="badgeIzin">1</span>
+      </a>
+      <a href="javascript:void(0)" data-nav="wa" onclick="SimDemo.go('wa')" class="sim-nav-link">
+        <i class="bi bi-whatsapp"></i><span>Antrean WA Outbox</span>
+        <span class="sim-nav-pill sim-badge-indigo" id="badgeWa">1</span>
+      </a>
+
+      <div class="sim-nav-section">Pelaporan &amp; E-BK</div>
+      <a href="javascript:void(0)" data-nav="lapor" onclick="SimDemo.go('lapor')" class="sim-nav-link">
+        <i class="bi bi-flag"></i><span>Portal Lapor Guru</span>
+      </a>
+      <a href="javascript:void(0)" data-nav="bk" onclick="SimDemo.go('bk','validasi')" class="sim-nav-link">
+        <i class="bi bi-heart-pulse"></i><span>Validasi, BK &amp; Prestasi</span>
+        <span class="sim-nav-pill sim-badge-rose" id="badgeLapor">1</span>
+      </a>
+
+      <div class="sim-nav-section">Sarpras &amp; Perpus</div>
+      <a href="javascript:void(0)" data-nav="sarpras" onclick="SimDemo.go('sarpras')" class="sim-nav-link">
+        <i class="bi bi-tools"></i><span>Sarpras Bengkel</span>
+      </a>
+      <a href="javascript:void(0)" data-nav="perpus" onclick="SimDemo.go('perpus')" class="sim-nav-link">
+        <i class="bi bi-book"></i><span>Perpustakaan</span>
+      </a>
+
+      <div class="sim-nav-section">SIAKAD &amp; Muara SPMI</div>
+      <a href="javascript:void(0)" data-nav="siakad" onclick="SimDemo.go('siakad','monitoring')" class="sim-nav-link">
+        <i class="bi bi-mortarboard"></i><span>SIAKAD &amp; Jurnal</span>
+      </a>
+      <a href="javascript:void(0)" data-nav="spmi" onclick="SimDemo.go('spmi')" class="sim-nav-link">
+        <i class="bi bi-bar-chart-line-fill"></i><span>Portal SPMI (PPEPP)</span>
+      </a>
+      <a href="javascript:void(0)" data-nav="asesor" onclick="SimDemo.go('asesor')" class="sim-nav-link">
+        <i class="bi bi-eye"></i><span>Mode Asesor (Read-Only)</span>
+      </a>
+    </nav>
+
+    <div class="sim-sidebar-footer">
+      <button type="button" onclick="SimDemo.go('izin_ortu')" class="btn-sim btn-soft-emerald btn-sim-sm w-100 mb-2">
+        <i class="bi bi-envelope-paper-heart"></i><span class="sim-hide-mini">Portal Izin Ortu</span>
+      </button>
+      <button type="button" onclick="SimDemo.resetDemo()" class="btn-sim btn-sim-outline btn-sim-sm w-100">
+        <i class="bi bi-arrow-counterclockwise"></i><span class="sim-hide-mini">Reset Data Demo</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="sim-backdrop" id="simBackdrop"></div>
+
+  <div class="sim-main">
+    <header class="sim-topbar">
+      <div class="sim-topbar-left">
+        <button type="button" class="btn-icon-sm btn-soft-slate" id="simSidebarToggle" title="Lipat / Buka Menu">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <h1 class="sim-page-title" id="demoPageTitle">Dashboard Portal Eksekutif</h1>
+      </div>
+
+      <div class="sim-topbar-right">
+        <select id="demoRoleSelect" onchange="SimDemo.switchRole(this.value)" class="form-select form-select-sm" style="width:auto;max-width:190px;font-weight:600" title="Ganti Peran Demo 1-Klik">
+          <option value="admin">Peran: Admin Operator</option>
+          <option value="piket">Peran: Petugas Piket</option>
+          <option value="wali_kelas">Peran: Wali Kelas XI TKJ</option>
+          <option value="guru_wali">Peran: Guru Wali Lintas</option>
+          <option value="kesiswaan">Peran: Kesiswaan</option>
+          <option value="bk">Peran: Guru BK (Privat)</option>
+          <option value="waka_kurikulum">Peran: Waka Kurikulum</option>
+          <option value="sarpras">Peran: Sarpras Bengkel</option>
+          <option value="perpus">Peran: Perpustakaan</option>
+          <option value="kepsek">Peran: Kepala Sekolah</option>
+          <option value="asesor">Peran: Asesor Read-Only</option>
+        </select>
+
+        <div class="sim-user-chip">
+          <span class="sim-avatar" id="demoAvatar">SA</span>
+          <div class="d-none d-md-block" style="line-height:1.15">
+            <div class="fw-bold" style="font-size:0.79rem" id="demoUserName">Satriawan (Admin)</div>
+            <div class="text-muted" style="font-size:0.68rem" id="demoUserRole">Admin / Operator</div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="sim-content" id="demoRoot"></main>
+  </div>
+</div>
+
+<script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
+<script src="assets/vendor/chartjs/chart.umd.min.js"></script>
+<script src="assets/js/sim-vendor-kit.js"></script>
+<script src="assets/js/store.js"></script>
+<script src="assets/js/modules-a.js"></script>
+<script src="assets/js/modules-b.js"></script>
+<script src="assets/js/app.js"></script>
+</body>
+</html>

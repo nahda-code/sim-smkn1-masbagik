@@ -1,0 +1,431 @@
+/* ==========================================================================
+   SIM SMKN 1 Masbagik Demo — Modules Part B
+   Lapor Guru, E-BK & Validasi, Sarpras & Perpus, SIAKAD, Portal SPMI & Asesor
+   ========================================================================== */
+(function (global) {
+  'use strict';
+
+  const { esc, badge } = global.SimModulesA;
+
+  function renderLapor(db) {
+    return `
+      <div class="row g-4">
+        <div class="col-lg-5">
+          <div class="sim-card">
+            <div class="sim-card-header">
+              <div>
+                <h2 class="sim-card-title"><i class="bi bi-flag-fill text-danger"></i> Portal Lapor Guru (Mobile-First)</h2>
+                <div class="small text-muted">Ringkas di HP — kategori BERAT langsung kirim WA mencantumkan nama pelapor</div>
+              </div>
+            </div>
+            <div class="sim-card-body">
+              <div class="mb-3">
+                <label class="form-label">1. Pilih Siswa (atau Scan NIS)</label>
+                <select id="lpSiswa" class="form-select">
+                  ${db.siswas.map((s) => `<option value="${s.id}">${esc(s.nis)} — ${esc(s.nama)} (${esc(s.rombel)})</option>`).join('')}
+                </select>
+              </div>
+              <div class="mb-3">
+                <label class="form-label">2. Kategori &amp; Jenis Pelanggaran</label>
+                <select id="lpMaster" class="form-select" onchange="document.getElementById('lpAlertBerat').classList.toggle('d-none', !this.options[this.selectedIndex].text.includes('BERAT'))">
+                  ${db.masterPelanggaran.map((m) => `<option value="${m.id}">[${m.kategori.toUpperCase()} • ${m.poin}] ${esc(m.nama)}</option>`).join('')}
+                </select>
+              </div>
+              <div id="lpAlertBerat" class="d-none p-3 rounded-3 mb-3 small fw-semibold" style="background:#fff1f2;color:#be123c;border:1px solid #fecdd3">
+                <i class="bi bi-exclamation-octagon-fill me-1"></i><strong>ALERT BERAT:</strong> WA otomatis (mencantumkan nama pelapor) langsung diantrekan ke Wali Kelas, Guru Wali &amp; Guru BK!
+              </div>
+              <div class="mb-4">
+                <label class="form-label">3. Kronologi Objektif</label>
+                <textarea id="lpKrono" rows="3" class="form-control" placeholder="Tuliskan waktu, lokasi, dan kronologi singkat..."></textarea>
+              </div>
+              <button class="btn-sim btn-sim-rose btn-sim-lg w-100" onclick="SimDemo.submitLapor()"><i class="bi bi-send-fill"></i> Kirim Laporan ke Validasi</button>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="sim-card h-100">
+            <div class="sim-card-header">
+              <h2 class="sim-card-title"><i class="bi bi-clock-history text-primary"></i> Riwayat Pelaporan Masuk</h2>
+              <button class="btn-sim btn-soft-amber btn-sim-sm" onclick="SimDemo.go('bk','validasi')">Buka Validasi E-BK →</button>
+            </div>
+            <div class="sim-table-wrap">
+              <table class="sim-table">
+                <thead><tr><th>Siswa</th><th>Pelanggaran</th><th>Pelapor</th><th>Status</th></tr></thead>
+                <tbody>
+                  ${db.pelanggarans.map((p) => {
+                    const s = db.siswas.find((x) => x.id === p.id_siswa) || {};
+                    return `<tr><td><div class="fw-semibold">${esc(s.nama)}</div><div class="small text-muted">${esc(s.rombel)}</div></td><td><span class="sim-badge ${badge(p.kategori)}">${esc(p.kategori)} (${p.poin})</span><div class="small mt-1">${esc(p.nama_plg)}</div></td><td class="small">${esc(p.pelapor)}</td><td><span class="sim-badge ${badge(p.status)}">${esc(p.status)}</span></td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderBk(db, subTab) {
+    const tab = subTab || 'validasi';
+    const ptsOf = (sid) => db.pelanggarans.filter((p) => p.id_siswa === sid && p.status === 'valid').reduce((a, b) => a + b.poin, 0);
+    const prOf = (sid) => db.prestasis.filter((p) => p.id_siswa === sid).reduce((a, b) => a + b.poin, 0);
+
+    return `
+      <div class="sim-card mb-3">
+        <div class="sim-card-body py-3 sim-toolbar">
+          <div class="sim-segmented">
+            <button class="sim-seg-btn ${tab==='validasi'?'active':''}" onclick="SimDemo.go('bk','validasi')"><i class="bi bi-patch-check"></i> Validasi (${db.pelanggarans.filter(p=>p.status==='pending').length})</button>
+            <button class="sim-seg-btn ${tab==='ambang'?'active':''}" onclick="SimDemo.go('bk','ambang')"><i class="bi bi-heart-pulse"></i> Ambang Poin &amp; Surat PDF</button>
+            <button class="sim-seg-btn ${tab==='konseling'?'active':''}" onclick="SimDemo.go('bk','konseling')"><i class="bi bi-lock"></i> Konseling Privat BK</button>
+            <button class="sim-seg-btn ${tab==='prestasi'?'active':''}" onclick="SimDemo.go('bk','prestasi')"><i class="bi bi-trophy"></i> Prestasi (${db.prestasis.length})</button>
+          </div>
+          <button class="btn-sim btn-soft-rose btn-sim-sm" onclick="SimDemo.go('lapor')"><i class="bi bi-flag"></i> + Laporan Baru</button>
+        </div>
+      </div>
+
+      ${tab === 'validasi' ? `
+        <div class="sim-card">
+          <div class="sim-card-header"><h2 class="sim-card-title">Validasi Berjenjang Laporan (Catatan Wajib Audit SPMI)</h2></div>
+          <div class="sim-table-wrap">
+            <table class="sim-table">
+              <thead><tr><th>Siswa</th><th>Pelanggaran &amp; Kronologi</th><th>Pelapor</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
+              <tbody>
+                ${db.pelanggarans.map((p) => {
+                  const s = db.siswas.find((x) => x.id === p.id_siswa) || {};
+                  return `<tr>
+                    <td><div class="fw-semibold">${esc(s.nama)}</div><div class="small text-muted">${esc(s.rombel)}</div></td>
+                    <td><span class="sim-badge ${badge(p.kategori)}">${esc(p.kategori)} • ${p.poin} Poin</span><div class="fw-semibold small mt-1">${esc(p.nama_plg)}</div><div class="small text-muted">${esc(p.kronologi)}</div></td>
+                    <td class="small">${esc(p.pelapor)}</td>
+                    <td><span class="sim-badge ${badge(p.status)}">${esc(p.status)}</span></td>
+                    <td class="text-end">
+                      ${p.status === 'pending' && db.role !== 'asesor' ? `
+                        <div class="sim-btn-cluster justify-content-end">
+                          <button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.validatePelanggaran(${p.id},'valid')"><i class="bi bi-check-lg"></i> Setujui</button>
+                          <button class="btn-sim btn-soft-rose btn-sim-sm" onclick="SimDemo.validatePelanggaran(${p.id},'ditolak')"><i class="bi bi-x-lg"></i> Tolak</button>
+                        </div>
+                      ` : `<span class="small text-muted">${esc(p.catatan_audit || '—')}</span>`}
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : tab === 'ambang' ? `
+        <div class="row g-3 mb-3">
+          <div class="col-md-4"><div class="sim-kpi-card"><div><div class="sim-kpi-label">Ambang 1</div><div class="sim-kpi-value">25+ Poin</div><div class="sim-kpi-sub">WA otomatis WK &amp; Guru Wali</div></div><div class="sim-kpi-icon sim-well-amber"><i class="bi bi-bell"></i></div></div></div>
+          <div class="col-md-4"><div class="sim-kpi-card"><div><div class="sim-kpi-label">Ambang 2</div><div class="sim-kpi-value">50+ Poin</div><div class="sim-kpi-sub">Wajib Konseling Psikologis BK</div></div><div class="sim-kpi-icon sim-well-indigo"><i class="bi bi-chat-heart"></i></div></div></div>
+          <div class="col-md-4"><div class="sim-kpi-card"><div><div class="sim-kpi-label">Ambang 3</div><div class="sim-kpi-value">75+ Poin</div><div class="sim-kpi-sub">Terbitkan Surat Panggilan PDF + WA</div></div><div class="sim-kpi-icon sim-well-rose"><i class="bi bi-file-earmark-pdf"></i></div></div></div>
+        </div>
+        <div class="sim-card">
+          <div class="sim-card-header"><h2 class="sim-card-title">Akumulasi Poin Valid &amp; Generator Surat Panggilan PDF</h2></div>
+          <div class="sim-table-wrap">
+            <table class="sim-table">
+              <thead><tr><th>Siswa</th><th>Poin Valid</th><th>Prestasi (Terpisah)</th><th class="text-end">Aksi BK</th></tr></thead>
+              <tbody>
+                ${db.siswas.map((s) => {
+                  const pt = ptsOf(s.id);
+                  const pr = prOf(s.id);
+                  return `<tr>
+                    <td><div class="fw-semibold">${esc(s.nama)}</div><div class="small text-muted">${esc(s.rombel)}</div></td>
+                    <td><span class="sim-badge ${pt>=75?'sim-badge-rose':(pt>=25?'sim-badge-amber':'sim-badge-emerald')}">${pt} Poin${pt>=75?' (!!)':''}</span></td>
+                    <td><span class="sim-badge sim-badge-indigo">+${pr} Apresiasi</span></td>
+                    <td class="text-end">${pt>=25 ? `<button class="btn-sim btn-soft-rose btn-sim-sm" onclick="SimDemo.openSuratPreview(${s.id},${pt})"><i class="bi bi-file-earmark-pdf"></i> Buat Surat PDF → WA</button>` : '<span class="small text-muted">Kondusif</span>'}</td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : tab === 'konseling' ? (
+        db.role !== 'bk' ? `
+          <div class="sim-card p-5 text-center">
+            <div class="sim-well-rose mx-auto mb-3" style="width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:1.6rem"><i class="bi bi-shield-lock-fill"></i></div>
+            <h3 class="fw-bold fs-5">403 — Catatan Konseling Psikologis Privat (Khusus Guru BK)</h3>
+            <p class="text-muted small mx-auto" style="max-width:460px">Sesuai batasan privasi PRD Bab 7, peran <strong>${esc(db.rolesMeta[db.role]?.label)}</strong> tidak diizinkan membuka catatan konseling psikologis siswa. Ganti peran ke <strong>Guru BK</strong> pada Topbar untuk melihat ruang privat ini.</p>
+            <button class="btn-sim btn-soft-rose btn-sim-sm" onclick="SimDemo.switchRole('bk')"><i class="bi bi-arrow-repeat"></i> Beralih ke Peran Guru BK</button>
+          </div>
+        ` : `
+          <div class="sim-card">
+            <div class="sim-card-header"><h2 class="sim-card-title"><i class="bi bi-lock-fill text-danger"></i> Ruang Catatan Konseling Privat BK</h2></div>
+            <div class="sim-table-wrap">
+              <table class="sim-table">
+                <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Catatan Psikologis Privat</th><th>Tindak Lanjut</th></tr></thead>
+                <tbody>
+                  ${db.konselings.map((k) => {
+                    const s = db.siswas.find((x) => x.id === k.id_siswa) || {};
+                    return `<tr><td class="font-mono-code">${esc(k.tanggal)}</td><td class="fw-semibold">${esc(s.nama)}</td><td class="fw-semibold">${esc(k.topik)}</td><td>${esc(k.catatan_privat)}</td><td>${esc(k.tindak_lanjut)}</td></tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `
+      ) : `
+        <div class="sim-card">
+          <div class="sim-card-header">
+            <h2 class="sim-card-title"><i class="bi bi-trophy-fill text-warning"></i> Galeri Prestasi &amp; Piagam (Komponen 4 SPMI)</h2>
+            ${db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.addPrestasiPrompt()"><i class="bi bi-plus-lg"></i> Tambah Prestasi</button>' : ''}
+          </div>
+          <div class="sim-table-wrap">
+            <table class="sim-table">
+              <thead><tr><th>Siswa</th><th>Nama Prestasi</th><th>Tingkat</th><th>Peringkat</th><th>Poin Apresiasi</th></tr></thead>
+              <tbody>
+                ${db.prestasis.map((pr) => {
+                  const s = db.siswas.find((x) => x.id === pr.id_siswa) || {};
+                  return `<tr><td><div class="fw-semibold">${esc(s.nama)}</div><div class="small text-muted">${esc(s.rombel)}</div></td><td class="fw-semibold">${esc(pr.nama)}</td><td>${esc(pr.tingkat)}</td><td><span class="sim-badge sim-badge-indigo">${esc(pr.peringkat)}</span></td><td><span class="sim-badge sim-badge-emerald">+${pr.poin}</span></td></tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `}
+    `;
+  }
+
+  function renderSarpras(db, mode) {
+    const isPerpus = mode === 'perpus';
+    const items = db.asets.filter((a) => isPerpus ? a.jenis === 'perpus' : a.jenis === 'sarpras');
+    const trxs = db.sirkulasis.filter((s) => isPerpus ? s.jenis === 'perpus' : s.jenis === 'sarpras');
+    return `
+      <div class="row g-4 mb-4">
+        <div class="col-lg-5">
+          <div class="sim-card h-100">
+            <div class="sim-card-header"><h2 class="sim-card-title"><i class="bi bi-upc-scan text-primary"></i> Sirkulasi Double-Scan (${isPerpus ? 'Perpustakaan' : 'Bengkel &amp; Sarpras'})</h2></div>
+            <div class="sim-card-body">
+              <div class="mb-3"><label class="form-label">1. Scan Kartu Warga (NIS)</label><input id="srpCitizen" class="form-control font-mono-code" value="2026001"></div>
+              <div class="mb-3"><label class="form-label">2. Scan Barcode ${isPerpus ? 'Buku' : 'Aset'} (pisahkan koma)</label><input id="srpItems" class="form-control font-mono-code" value="${isPerpus ? 'BUKU-0488' : 'INV-TKJ-014, INV-TKR-008'}"></div>
+              <button class="btn-sim btn-sim-primary btn-sim-lg w-100 mb-3" onclick="SimDemo.borrowAset('${isPerpus?'perpus':'sarpras'}')"><i class="bi bi-box-arrow-up-right"></i> Simpan Peminjaman Double-Scan</button>
+              <div class="small text-muted">Klik tombol "+" pada tabel aset di kanan untuk menambah kode barcode cepat.</div>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="sim-card h-100">
+            <div class="sim-card-header">
+              <h2 class="sim-card-title"><i class="bi ${isPerpus?'bi-book text-success':'bi-tools text-warning'}"></i> Master ${isPerpus?'Katalog Buku':'Aset Bengkel'} &amp; Stiker Barcode</h2>
+              <button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.previewStickers('${isPerpus?'perpus':'sarpras'}')"><i class="bi bi-upc"></i> Cetak Stiker Barcode</button>
+            </div>
+            <div class="sim-table-wrap">
+              <table class="sim-table">
+                <thead><tr><th>Barcode</th><th>Nama Item</th><th>Unit</th><th>Stok</th><th class="text-end">+Scan</th></tr></thead>
+                <tbody>
+                  ${items.map((a) => `<tr><td><span class="sim-badge sim-badge-indigo font-mono-code">${esc(a.kode)}</span></td><td class="fw-semibold">${esc(a.nama)}</td><td class="small">${esc(a.unit)}</td><td><span class="sim-badge ${a.stok_tersedia>0?'sim-badge-emerald':'sim-badge-rose'}">${a.stok_tersedia}/${a.stok_total}</span></td><td class="text-end"><button class="btn-icon-sm btn-soft-emerald" onclick="SimDemo.appendScanCode('${a.kode}')"><i class="bi bi-plus-lg"></i></button></td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-card-header">
+          <h3 class="sim-card-title"><i class="bi bi-arrow-left-right text-primary"></i> Transaksi Peminjaman &amp; Cek Kondisi Pengembalian</h3>
+          <span class="sim-badge sim-badge-amber">Tiket Maintenance: ${db.maintenances.length}</span>
+        </div>
+        <div class="sim-table-wrap">
+          <table class="sim-table">
+            <thead><tr><th>Kode</th><th>Peminjam</th><th>Item</th><th>Status</th><th class="text-end">Pengembalian</th></tr></thead>
+            <tbody>
+              ${trxs.map((t) => `<tr>
+                <td class="font-mono-code small fw-bold">${esc(t.kode_trx)}</td>
+                <td class="fw-semibold">${esc(t.peminjam)}</td>
+                <td>${t.items.map((i) => `<div class="small"><span class="font-mono-code">${esc(i.kode)}</span> ${esc(i.nama)} ${i.kondisi?`<span class="sim-badge ${badge(i.kondisi)}">${esc(i.kondisi)}</span>`:''}</div>`).join('')}</td>
+                <td><span class="sim-badge ${badge(t.status)}">${esc(t.status)}</span></td>
+                <td class="text-end">
+                  ${t.status !== 'selesai' ? `
+                    <div class="sim-btn-cluster justify-content-end">
+                      <button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.returnAset(${t.id},'Baik')"><i class="bi bi-check-lg"></i> Kembali Baik</button>
+                      <button class="btn-sim btn-soft-amber btn-sim-sm" onclick="SimDemo.returnAset(${t.id},'Rusak Ringan')"><i class="bi bi-wrench"></i> Rusak → Maint</button>
+                    </div>
+                  ` : '<span class="small text-muted">Selesai</span>'}
+                </td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSiakad(db, subTab) {
+    const tab = subTab || 'monitoring';
+    return `
+      <div class="sim-card mb-3">
+        <div class="sim-card-body py-3 sim-toolbar">
+          <div class="sim-segmented">
+            <button class="sim-seg-btn ${tab==='monitoring'?'active':''}" onclick="SimDemo.go('siakad','monitoring')"><i class="bi bi-broadcast-pin"></i> Monitoring KBM &amp; Inval</button>
+            <button class="sim-seg-btn ${tab==='jurnal'?'active':''}" onclick="SimDemo.go('siakad','jurnal')"><i class="bi bi-journal-text"></i> Jurnal &amp; Bolos Jam</button>
+            <button class="sim-seg-btn ${tab==='perangkat'?'active':''}" onclick="SimDemo.go('siakad','perangkat')"><i class="bi bi-folder2-open"></i> Perangkat Ajar</button>
+            <button class="sim-seg-btn ${tab==='jadwal'?'active':''}" onclick="SimDemo.go('siakad','jadwal')"><i class="bi bi-calendar3"></i> Jadwal Anti-Bentrok &amp; PKL</button>
+            <button class="sim-seg-btn ${tab==='supervisi'?'active':''}" onclick="SimDemo.go('siakad','supervisi')"><i class="bi bi-award"></i> Supervisi</button>
+          </div>
+        </div>
+      </div>
+
+      ${tab === 'monitoring' ? `
+        <div class="sim-card">
+          <div class="sim-card-header"><h2 class="sim-card-title">Papan Monitoring KBM Real-Time (Hijau Terisi • Kuning Inval • Merah Jam Kosong)</h2></div>
+          <div class="sim-table-wrap">
+            <table class="sim-table">
+              <thead><tr><th>Jam</th><th>Kelas &amp; Lab</th><th>Mapel &amp; Guru</th><th>Status KBM</th><th class="text-end">Aksi</th></tr></thead>
+              <tbody>
+                ${db.jadwals.map((j) => {
+                  const hasJ = db.jurnals.some((jr) => jr.id_jadwal === j.id);
+                  return `<tr>
+                    <td class="font-mono-code fw-bold">Jam ${j.jam_mulai}–${j.jam_selesai}</td>
+                    <td><div class="fw-semibold">${esc(j.rombel)}</div><div class="small text-muted">${esc(j.ruang)}</div></td>
+                    <td><div class="fw-semibold">${esc(j.mapel)}</div><div class="small text-muted">${esc(j.guru)}${j.inval?` • <span class="text-warning fw-bold">Inval: ${esc(j.inval)}</span>`:''}</div></td>
+                    <td>${hasJ?'<span class="sim-badge sim-badge-emerald">Terisi</span>':(j.inval?'<span class="sim-badge sim-badge-amber">Inval Ditugaskan</span>':'<span class="sim-badge sim-badge-rose">Jam Kosong</span>')}</td>
+                    <td class="text-end">
+                      <div class="sim-btn-cluster justify-content-end">
+                        <button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.go('siakad','jurnal')">Isi Jurnal →</button>
+                        ${!hasJ ? `<button class="btn-sim btn-soft-amber btn-sim-sm" onclick="SimDemo.assignInval(${j.id})"><i class="bi bi-person-plus"></i> Tugaskan Inval</button>` : ''}
+                      </div>
+                    </td>
+                  </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : tab === 'jurnal' ? `
+        <div class="sim-card">
+          <div class="sim-card-header"><h2 class="sim-card-title">Isi Jurnal Mengajar (Tarik Otomatis Absen Gerbang + Deteksi Bolos Jam)</h2></div>
+          <div class="sim-card-body">
+            <div class="row g-3 mb-3">
+              <div class="col-md-5"><label class="form-label">Jadwal Kelas</label><select id="jrJadwal" class="form-select">${db.jadwals.map(j=>`<option value="${j.id}">${esc(j.rombel)} — ${esc(j.mapel)}</option>`).join('')}</select></div>
+              <div class="col-md-7"><label class="form-label">Materi ATP / Praktikum</label><input id="jrMateri" class="form-control" value="Implementasi Routing & Keamanan Jaringan SMK"></div>
+            </div>
+            <div class="p-3 rounded-3 mb-3" style="background:#f8fafc;border:1px solid #e2e8f0">
+              <div class="fw-bold small mb-2 text-primary"><i class="bi bi-qr-code-scan me-1"></i>Tarik Otomatis dari Scan Gerbang Hari Ini:</div>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 py-2 border-bottom">
+                <div><strong>Baiq Aulia Rahma</strong> <span class="sim-badge sim-badge-emerald">Gerbang 07:04</span></div>
+                <span class="sim-badge sim-badge-emerald">Hadir di Kelas</span>
+              </div>
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pt-2">
+                <div><strong>Lalu Rizky Pratama</strong> <span class="sim-badge sim-badge-amber">Gerbang 07:19</span></div>
+                <label class="form-check small fw-bold text-danger m-0"><input type="checkbox" id="jrBolosChk" class="form-check-input" checked> Tandai Bolos Jam &amp; Kirim ke Antrean E-BK</label>
+              </div>
+            </div>
+            <button class="btn-sim btn-sim-primary" onclick="SimDemo.submitJurnal()"><i class="bi bi-check2-circle"></i> Simpan Jurnal Mengajar</button>
+          </div>
+        </div>
+      ` : tab === 'perangkat' ? `
+        <div class="sim-card">
+          <div class="sim-card-header"><h2 class="sim-card-title">Validasi Perangkat Ajar Waka Kurikulum</h2></div>
+          <div class="sim-table-wrap">
+            <table class="sim-table">
+              <thead><tr><th>Guru</th><th>Jenis</th><th>Judul</th><th>Status</th><th class="text-end">Validasi</th></tr></thead>
+              <tbody>
+                ${db.perangkats.map((p) => `<tr><td class="fw-semibold">${esc(p.guru)}</td><td><span class="sim-badge sim-badge-indigo">${esc(p.jenis)}</span></td><td>${esc(p.judul)}</td><td><span class="sim-badge ${badge(p.status)}">${esc(p.status)}</span></td><td class="text-end"><div class="sim-btn-cluster justify-content-end"><button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.validatePerangkat(${p.id},'disetujui')">Setujui</button><button class="btn-sim btn-soft-amber btn-sim-sm" onclick="SimDemo.validatePerangkat(${p.id},'revisi')"><i class="bi bi-whatsapp"></i> Revisi + WA</button></div></td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ` : tab === 'jadwal' ? `
+        <div class="row g-4">
+          <div class="col-lg-6">
+            <div class="sim-card">
+              <div class="sim-card-header"><h2 class="sim-card-title">Uji Validasi Jadwal Anti-Bentrok</h2></div>
+              <div class="sim-card-body">
+                <p class="small text-muted">Coba tambahkan jadwal di <strong>Senin Jam 1–4 Lab TKJ 1</strong> untuk melihat penolakan bentrok otomatis via SweetAlert2!</p>
+                <div class="row g-2 mb-3">
+                  <div class="col-4"><label class="form-label">Jam Mulai</label><input id="jdStart" type="number" class="form-control" value="2"></div>
+                  <div class="col-4"><label class="form-label">Jam Selesai</label><input id="jdEnd" type="number" class="form-control" value="3"></div>
+                  <div class="col-4"><label class="form-label">Ruang/Lab</label><input id="jdRuang" class="form-control" value="Lab TKJ 1"></div>
+                </div>
+                <button class="btn-sim btn-sim-primary w-100" onclick="SimDemo.testAddJadwal()"><i class="bi bi-shield-check"></i> Simpan &amp; Cek Anti-Bentrok</button>
+              </div>
+            </div>
+          </div>
+          <div class="col-lg-6">
+            <div class="sim-card">
+              <div class="sim-card-header"><h2 class="sim-card-title">Kalender PKL (Scoped per Rombel)</h2></div>
+              <div class="sim-card-body">
+                <p class="small text-muted">Menandai <strong>XI TKJ 1</strong> PKL otomatis menyinkronkan status PKL pada E-Presensi tanpa mengganggu kelas XI RPL 1.</p>
+                <button class="btn-sim btn-soft-emerald w-100" onclick="SimDemo.togglePklTkj()"><i class="bi bi-briefcase"></i> Toggle Periode PKL Kelas XI TKJ 1</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      ` : `
+        <div class="sim-card">
+          <div class="sim-card-header"><h2 class="sim-card-title">Supervisi Akademik Berbasis Rubrik Digital</h2></div>
+          <div class="sim-table-wrap">
+            <table class="sim-table">
+              <thead><tr><th>Tanggal</th><th>Guru</th><th>Mapel &amp; Kelas</th><th>Skor Akhir</th><th>Predikat</th><th>Rekomendasi</th></tr></thead>
+              <tbody>
+                ${db.supervisis.map((sp) => `<tr><td class="font-mono-code">${esc(sp.tanggal)}</td><td class="fw-semibold">${esc(sp.guru)}</td><td>${esc(sp.mapel)} (${esc(sp.rombel)})</td><td class="font-mono-code fw-bold">${sp.skor}</td><td><span class="sim-badge sim-badge-emerald">${esc(sp.predikat)}</span></td><td class="small">${esc(sp.rekomendasi)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `}
+    `;
+  }
+
+  function renderSpmi(db, isAsesorView) {
+    const m = SimStore.computeSpmi();
+    const readOnly = isAsesorView || db.role === 'asesor';
+    return `
+      ${readOnly ? `<div class="sim-banner-readonly"><i class="bi bi-shield-check fs-5"></i><span><strong>Mode Visitasi Asesor BAN-PDM (100% Read-Only):</strong> Seluruh tombol ubah/hapus disembunyikan; klik "Live →" untuk uji petik transaksi riil.</span></div>` : ''}
+      <div class="row g-3 mb-4">
+        <div class="col-6 col-xl-3"><div class="sim-kpi-card"><div><div class="sim-kpi-label">K3 • Disiplin Gerbang</div><div class="sim-kpi-value">${m.disiplin}%</div><div class="sim-kpi-sub">Live Query E-Presensi</div></div><div class="sim-kpi-icon sim-well-emerald"><i class="bi bi-shield-check"></i></div></div></div>
+        <div class="col-6 col-xl-3"><div class="sim-kpi-card"><div><div class="sim-kpi-label">K3 • Kasus BK Tertangani</div><div class="sim-kpi-value">${m.bkPct}%</div><div class="sim-kpi-sub">Live Query Validasi &amp; BK</div></div><div class="sim-kpi-icon sim-well-indigo"><i class="bi bi-heart-pulse"></i></div></div></div>
+        <div class="col-6 col-xl-3"><div class="sim-kpi-card"><div><div class="sim-kpi-label">K1 • Perangkat &amp; Jurnal</div><div class="sim-kpi-value">${m.k1}%</div><div class="sim-kpi-sub">Live Query SIAKAD</div></div><div class="sim-kpi-icon sim-well-amber"><i class="bi bi-mortarboard"></i></div></div></div>
+        <div class="col-6 col-xl-3"><div class="sim-kpi-card"><div><div class="sim-kpi-label">K2 • Utilisasi Sarpras</div><div class="sim-kpi-value">${m.util}%</div><div class="sim-kpi-sub">Live Query Bengkel &amp; Perpus</div></div><div class="sim-kpi-icon sim-well-slate"><i class="bi bi-tools"></i></div></div></div>
+      </div>
+
+      <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+          <div class="sim-card h-100">
+            <div class="sim-card-header">
+              <h2 class="sim-card-title"><i class="bi bi-bar-chart-line-fill text-primary"></i> Portal SPMI — Auto-Link Live Query BAN-PDM</h2>
+              ${!readOnly ? '<button class="btn-sim btn-soft-slate btn-sim-sm" onclick="SimDemo.go(\'asesor\')"><i class="bi bi-eye"></i> Mode Asesor</button>' : '<span class="sim-badge sim-badge-slate">READ-ONLY</span>'}
+            </div>
+            <div class="sim-table-wrap">
+              <table class="sim-table">
+                <thead><tr><th>Kode</th><th>Indikator BAN-PDM</th><th>Target</th><th>Live / Bukti</th><th class="text-end">Uji Petik</th></tr></thead>
+                <tbody>
+                  ${m.indikators.map((ind) => `<tr>
+                    <td class="font-mono-code fw-bold text-primary">${ind.kode}</td>
+                    <td><div class="fw-semibold">${ind.nama}</div><div class="small text-muted">${ind.sub}</div></td>
+                    <td class="font-mono-code">${ind.target}</td>
+                    <td><span class="sim-badge ${ind.ok?'sim-badge-emerald':'sim-badge-amber'}">${ind.live}</span></td>
+                    <td class="text-end"><button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.drillSpmi('${ind.key}')">Live →</button></td>
+                  </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-4">
+          <div class="sim-card h-100 p-3">
+            <div class="fw-bold small text-center mb-2">Grafik Capaian Mutu vs Target (%)</div>
+            <canvas id="demoSpmiChart" height="240"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="sim-card">
+        <div class="sim-card-header"><h3 class="sim-card-title"><i class="bi bi-check2-all text-success"></i> Siklus PPEPP: Evaluasi AMI, RTL &amp; Pengesahan Kepala Sekolah</h3></div>
+        <div class="sim-table-wrap">
+          <table class="sim-table">
+            <thead><tr><th>Indikator</th><th>Temuan &amp; RTL</th><th>PIC &amp; Tenggat</th><th class="text-end">Pengesahan Kepsek</th></tr></thead>
+            <tbody>
+              ${db.spmiRtls.map((r) => `<tr>
+                <td class="fw-semibold">${esc(r.kode)} ${esc(r.indikator)}</td>
+                <td><div class="small fw-semibold">${esc(r.temuan)}</div><div class="small text-muted">RTL: ${esc(r.rtl)}</div></td>
+                <td><div class="small fw-semibold">${esc(r.pic)}</div><div class="font-mono-code small text-muted">${esc(r.tenggat)}</div></td>
+                <td class="text-end">${r.disahkan ? '<span class="sim-badge sim-badge-emerald"><i class="bi bi-patch-check-fill"></i> Disahkan Kepsek</span>' : (!readOnly ? `<button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.approveRtl(${r.id})">Sahkan Kepsek</button>` : '<span class="sim-badge sim-badge-amber">Menunggu</span>')}</td>
+              </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    `;
+  }
+
+  global.SimModulesB = { renderLapor, renderBk, renderSarpras, renderSiakad, renderSpmi };
+})(window);
