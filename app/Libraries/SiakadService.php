@@ -182,9 +182,23 @@ class SiakadService
             return ['ok' => false, 'message' => 'Jadwal pelajaran tidak ditemukan.'];
         }
 
-        $user  = $this->db->table('users')->where('id', $actorUserId)->get()->getRowArray();
-        $roles = $this->auth->effectiveRoles($user);
+        $user    = $this->db->table('users')->where('id', $actorUserId)->get()->getRowArray();
+        $roles   = $this->auth->effectiveRoles($user);
         $isAdmin = in_array('admin', $roles, true);
+        $isWaka  = in_array('waka_kurikulum', $roles, true);
+
+        $inval = $this->db->table('siakad_inval')
+            ->where('id_jadwal', $jadwalId)
+            ->where('tanggal', $tanggal)
+            ->get()->getRowArray();
+
+        $guruId  = (int) ($user['guru_id'] ?? 0);
+        $isOwner = $guruId > 0 && (int) $jadwal['id_guru'] === $guruId;
+        $isInval = ($inval && $guruId > 0 && (int) $inval['id_guru_pengganti'] === $guruId) ? 1 : 0;
+
+        if (! $isAdmin && ! $isWaka && ! $isOwner && $isInval === 0) {
+            return ['ok' => false, 'code' => 403, 'message' => 'Anda bukan guru pengampu maupun guru inval untuk jadwal kelas ini.'];
+        }
 
         $existing = $this->db->table('siakad_jurnal')
             ->where('id_jadwal', $jadwalId)
@@ -195,25 +209,19 @@ class SiakadService
         if ($tanggal < $today && ! $isAdmin) {
             $isUnlocked = $existing && ! empty($existing['unlocked_until']) && $existing['unlocked_until'] >= date('Y-m-d H:i:s');
             if (! $isUnlocked) {
-                return ['ok' => false, 'message' => 'Jurnal tanggal lampau terkunci otomatis. Minta Admin membuka kunci (Unlock) jika diperlukan.'];
+                return ['ok' => false, 'code' => 423, 'message' => 'Jurnal tanggal lampau terkunci otomatis. Minta Admin membuka kunci (Unlock) jika diperlukan.'];
             }
         }
 
-        $inval = $this->db->table('siakad_inval')
-            ->where('id_jadwal', $jadwalId)
-            ->where('tanggal', $tanggal)
-            ->get()->getRowArray();
-
-        $guruId  = (int) ($user['guru_id'] ?? $jadwal['id_guru']);
-        $isInval = ($inval && (int) $inval['id_guru_pengganti'] === $guruId) ? 1 : 0;
-
+        $effectiveGuruId = $guruId > 0 ? $guruId : (int) $jadwal['id_guru'];
         $taId = (int) $jadwal['id_tahun_ajaran'];
         if ($existing) {
             $this->db->table('siakad_jurnal')->where('id', (int) $existing['id'])->update([
-                'materi_atp'  => trim((string) ($payload['materi_atp'] ?? '')),
-                'catatan_kbm' => trim((string) ($payload['catatan_kbm'] ?? '')),
-                'foto_kbm'    => $payload['foto_kbm'] ?? $existing['foto_kbm'],
-                'is_inval'    => $isInval,
+                'id_guru_pengisi' => $effectiveGuruId,
+                'materi_atp'      => trim((string) ($payload['materi_atp'] ?? '')),
+                'catatan_kbm'     => trim((string) ($payload['catatan_kbm'] ?? '')),
+                'foto_kbm'        => $payload['foto_kbm'] ?? $existing['foto_kbm'],
+                'is_inval'        => $isInval,
             ]);
             $jurnalId = (int) $existing['id'];
             $this->db->table('siakad_presensi_mapel')->where('id_jurnal', $jurnalId)->delete();
@@ -222,7 +230,7 @@ class SiakadService
                 'id_tahun_ajaran' => $taId,
                 'id_jadwal'       => $jadwalId,
                 'tanggal'         => $tanggal,
-                'id_guru_pengisi' => $guruId,
+                'id_guru_pengisi' => $effectiveGuruId,
                 'materi_atp'      => trim((string) ($payload['materi_atp'] ?? '')),
                 'catatan_kbm'     => trim((string) ($payload['catatan_kbm'] ?? '')),
                 'foto_kbm'        => $payload['foto_kbm'] ?? null,
@@ -233,12 +241,18 @@ class SiakadService
             $jurnalId = (int) $this->db->insertID();
         }
 
-        // Master pelanggaran sistem BOLOS_JAM
+        $allowedSiswaIds = array_map(
+            static fn (array $r): int => (int) $r['id'],
+            $this->db->table('siswa')->select('id')->where('id_rombel', (int) $jadwal['id_rombel'])->get()->getResultArray()
+        );
         $bolosMaster = $this->db->table('bk_master_pelanggaran')->where('kode', 'BOLOS_JAM')->get()->getRowArray();
         $forwardedBk = 0;
 
         foreach ((array) ($payload['presensi'] ?? []) as $siswaId => $pRow) {
             $sid = (int) $siswaId;
+            if (! in_array($sid, $allowedSiswaIds, true)) {
+                continue;
+            }
             $gate = $this->db->table('presensi_harian')
                 ->where('id_siswa', $sid)
                 ->where('tanggal', $tanggal)
@@ -249,16 +263,26 @@ class SiakadService
             $bkRepId     = null;
 
             if ($sendToBk && $bolosMaster) {
-                $jamG = $gate['jam_masuk'] ?? '-';
-                $bkRepId = $this->bk->submitReport([
-                    'id_tahun_ajaran'       => $taId,
-                    'id_siswa'              => $sid,
-                    'id_master_pelanggaran' => (int) $bolosMaster['id'],
-                    'tanggal'               => $tanggal,
-                    'kronologi'             => "Deteksi Bolos Jam pada mapel {$jadwal['nama_mapel']} ({$jadwal['nama_rombel']}, jam ke-{$jadwal['id_slot_mulai']}–{$jadwal['id_slot_selesai']}). Tercatat hadir di gerbang pukul {$jamG} WITA namun tidak berada di kelas.",
-                    'sumber'                => 'siakad_bolos',
-                ], $actorUserId);
-                $forwardedBk++;
+                $alreadyReported = $this->db->table('bk_pelanggaran')
+                    ->where('id_siswa', $sid)
+                    ->where('tanggal', $tanggal)
+                    ->where('sumber', 'siakad_bolos')
+                    ->where('id_master_pelanggaran', (int) $bolosMaster['id'])
+                    ->get()->getRowArray();
+                if (! $alreadyReported) {
+                    $jamG = $gate['jam_masuk'] ?? '-';
+                    $bkRepId = $this->bk->submitReport([
+                        'id_tahun_ajaran'       => $taId,
+                        'id_siswa'              => $sid,
+                        'id_master_pelanggaran' => (int) $bolosMaster['id'],
+                        'tanggal'               => $tanggal,
+                        'kronologi'             => "Deteksi Bolos Jam pada mapel {$jadwal['nama_mapel']} ({$jadwal['nama_rombel']}, jam ke-{$jadwal['id_slot_mulai']}–{$jadwal['id_slot_selesai']}). Tercatat hadir di gerbang pukul {$jamG} WITA namun tidak berada di kelas.",
+                        'sumber'                => 'siakad_bolos',
+                    ], $actorUserId);
+                    $forwardedBk++;
+                } else {
+                    $bkRepId = (int) $alreadyReported['id'];
+                }
             }
 
             $this->db->table('siakad_presensi_mapel')->insert([
@@ -273,6 +297,41 @@ class SiakadService
         }
 
         return ['ok' => true, 'id' => $jurnalId, 'forwarded_bk' => $forwardedBk];
+    }
+
+    public function unlockJournal(int $jadwalId, string $tanggal, int $adminUserId, string $reason = ''): int
+    {
+        $jadwal = $this->db->table('siakad_jadwal')->where('id', $jadwalId)->get()->getRowArray();
+        $taId   = (int) ($jadwal['id_tahun_ajaran'] ?? 1);
+        $until  = date('Y-m-d H:i:s', strtotime('+24 hours'));
+
+        $existing = $this->db->table('siakad_jurnal')
+            ->where('id_jadwal', $jadwalId)
+            ->where('tanggal', $tanggal)
+            ->get()->getRowArray();
+
+        if ($existing) {
+            $this->db->table('siakad_jurnal')->where('id', (int) $existing['id'])->update([
+                'is_locked'      => 0,
+                'unlocked_by'    => $adminUserId,
+                'unlocked_until' => $until,
+            ]);
+            return (int) $existing['id'];
+        }
+
+        $this->db->table('siakad_jurnal')->insert([
+            'id_tahun_ajaran' => $taId,
+            'id_jadwal'       => $jadwalId,
+            'tanggal'         => $tanggal,
+            'id_guru_pengisi' => (int) ($jadwal['id_guru'] ?? 1),
+            'materi_atp'      => '[Dibuka Admin: ' . ($reason ?: 'Override pengisian jurnal susulan') . ']',
+            'is_inval'        => 0,
+            'is_locked'       => 0,
+            'unlocked_by'     => $adminUserId,
+            'unlocked_until'  => $until,
+            'created_at'      => date('Y-m-d H:i:s'),
+        ]);
+        return (int) $this->db->insertID();
     }
 
     public function validatePerangkat(int $perangkatId, string $status, string $catatan, int $validatorUserId): array

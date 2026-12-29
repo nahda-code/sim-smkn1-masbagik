@@ -71,18 +71,47 @@ class SarprasController extends BaseSimController
         ]));
     }
 
+    /**
+     * @return list<string>|null null = admin (semua unit)
+     */
+    private function allowedUnitTypesForCurrentUser(): ?array
+    {
+        $roles = $this->auth->effectiveRoles($this->auth->currentUser());
+        if (in_array('admin', $roles, true)) {
+            return null;
+        }
+        $allowed = [];
+        if (in_array('sarpras', $roles, true)) {
+            $allowed[] = 'bengkel';
+            $allowed[] = 'sarpras';
+        }
+        if (in_array('perpus', $roles, true)) {
+            $allowed[] = 'perpustakaan';
+        }
+        return $allowed;
+    }
+
     public function storeBarang()
     {
-        $mode = (string) ($this->request->getPost('mode') ?: 'sarpras');
-        $kode = strtoupper(trim((string) $this->request->getPost('kode_barcode')));
-        $nama = trim((string) $this->request->getPost('nama_barang'));
-        $stok = max(1, (int) $this->request->getPost('stok_total'));
+        $mode   = (string) ($this->request->getPost('mode') ?: 'sarpras');
+        $unitId = (int) $this->request->getPost('id_unit');
+        $kode   = strtoupper(trim((string) $this->request->getPost('kode_barcode')));
+        $nama   = trim((string) $this->request->getPost('nama_barang'));
+        $stok   = max(1, (int) $this->request->getPost('stok_total'));
         if ($kode === '' || $nama === '') {
             return redirect()->back()->with('error', 'Kode barcode dan nama barang/buku wajib diisi.');
         }
 
+        $allowed = $this->allowedUnitTypesForCurrentUser();
+        if ($allowed !== null) {
+            $unit = $this->db->table('aset_unit')->where('id', $unitId)->get()->getRowArray();
+            if (! $unit || ! in_array((string) $unit['jenis'], $allowed, true)) {
+                return redirect()->back()->with('error', 'Anda tidak berwenang menambah aset pada unit tersebut.');
+            }
+        }
+
         $this->db->table('aset_barang')->insert([
-            'id_unit'       => (int) $this->request->getPost('id_unit'),
+            'id_unit'       => $unitId,
             'kode_barcode'  => $kode,
             'nama_barang'   => $nama,
             'kategori'      => trim((string) $this->request->getPost('kategori')),
@@ -105,7 +134,7 @@ class SarprasController extends BaseSimController
         $dueAt       = str_replace('T', ' ', (string) ($this->request->getPost('batas_kembali') ?: date('Y-m-d 15:00:00')));
 
         $svc = new SirkulasiService($this->db);
-        $res = $svc->borrow($citizenCode, $itemCodes, $dueAt, (int) ($this->auth->currentUser()['id'] ?? 0));
+        $res = $svc->borrow($citizenCode, $itemCodes, $dueAt, (int) ($this->auth->currentUser()['id'] ?? 0), $this->allowedUnitTypesForCurrentUser());
 
         if (! $res['ok']) {
             return redirect()->back()->withInput()->with('error', $res['message']);
@@ -116,7 +145,19 @@ class SarprasController extends BaseSimController
 
     public function returnItems(int $peminjamanId)
     {
-        $mode     = (string) ($this->request->getPost('mode') ?: 'sarpras');
+        $mode    = (string) ($this->request->getPost('mode') ?: 'sarpras');
+        $allowed = $this->allowedUnitTypesForCurrentUser();
+        if ($allowed !== null) {
+            $pinjam = $this->db->table('sirkulasi_peminjaman p')
+                ->select('u.jenis AS jenis_unit')
+                ->join('aset_unit u', 'u.id = p.id_unit', 'left')
+                ->where('p.id', $peminjamanId)
+                ->get()->getRowArray();
+            if (! $pinjam || ! in_array((string) ($pinjam['jenis_unit'] ?? ''), $allowed, true)) {
+                return redirect()->back()->with('error', 'Anda tidak berwenang memproses pengembalian lintas unit.');
+            }
+        }
+
         $kondisi  = (array) $this->request->getPost('kondisi');
         $catatan  = (array) $this->request->getPost('catatan');
         $payload  = [];
@@ -138,35 +179,54 @@ class SarprasController extends BaseSimController
 
     public function maintenance()
     {
-        $rows = $this->db->table('aset_maintenance m')
+        $allowed = $this->allowedUnitTypesForCurrentUser();
+        $builder = $this->db->table('aset_maintenance m')
             ->select('m.*, b.kode_barcode, b.nama_barang, u.nama_unit')
             ->join('aset_barang b', 'b.id = m.id_barang')
             ->join('aset_unit u', 'u.id = b.id_unit', 'left')
-            ->orderBy('m.id', 'DESC')
-            ->get()->getResultArray();
+            ->orderBy('m.id', 'DESC');
+        if ($allowed !== null && $allowed !== []) {
+            $builder->whereIn('u.jenis', $allowed);
+        }
 
         return view('sarpras/maintenance', $this->viewData('Log Pemeliharaan & Kondisi Aset', 'sarpras_maint', [
-            'rows' => $rows,
+            'rows' => $builder->get()->getResultArray(),
         ]));
     }
 
     public function resolveMaintenance(int $id)
     {
-        $ticket = $this->db->table('aset_maintenance')->where('id', $id)->get()->getRowArray();
-        if ($ticket && $ticket['status'] !== 'selesai') {
-            $this->db->table('aset_maintenance')->where('id', $id)->update([
+        $ticket = $this->db->table('aset_maintenance m')
+            ->select('m.*, u.jenis AS jenis_unit')
+            ->join('aset_barang b', 'b.id = m.id_barang')
+            ->join('aset_unit u', 'u.id = b.id_unit', 'left')
+            ->where('m.id', $id)
+            ->where('m.status !=', 'selesai')
+            ->get()->getRowArray();
+
+        $allowed = $this->allowedUnitTypesForCurrentUser();
+        if ($ticket && $allowed !== null && ! in_array((string) ($ticket['jenis_unit'] ?? ''), $allowed, true)) {
+            return redirect()->back()->with('error', 'Anda tidak berwenang menyelesaikan tiket pemeliharaan unit lain.');
+        }
+
+        if ($ticket) {
+            $this->db->transStart();
+            $this->db->table('aset_maintenance')->where('id', $id)->where('status !=', 'selesai')->update([
                 'status'      => 'selesai',
                 'resolved_at' => date('Y-m-d H:i:s'),
             ]);
-            $barang = $this->db->table('aset_barang')->where('id', (int) $ticket['id_barang'])->get()->getRowArray();
-            if ($barang) {
-                $this->db->table('aset_barang')->where('id', (int) $barang['id'])->update([
-                    'stok_tersedia' => min((int) $barang['stok_total'], (int) $barang['stok_tersedia'] + 1),
-                    'kondisi_baik'  => min((int) $barang['stok_total'], (int) $barang['kondisi_baik'] + 1),
-                ]);
+            if ($this->db->affectedRows() > 0 && ($ticket['jenis_kerusakan'] ?? '') !== 'Hilang') {
+                $barang = $this->db->table('aset_barang')->where('id', (int) $ticket['id_barang'])->get()->getRowArray();
+                if ($barang) {
+                    $this->db->table('aset_barang')->where('id', (int) $barang['id'])->update([
+                        'stok_tersedia' => min((int) $barang['stok_total'], (int) $barang['stok_tersedia'] + 1),
+                        'kondisi_baik'  => min((int) $barang['stok_total'], (int) $barang['kondisi_baik'] + 1),
+                    ]);
+                }
             }
+            $this->db->transComplete();
         }
-        return redirect()->to(site_url('sarpras/maintenance'))->with('success', 'Aset selesai diperbaiki dan stok tersedia telah dipulihkan.');
+        return redirect()->to(site_url('sarpras/maintenance'))->with('success', 'Status tiket pemeliharaan diperbarui.');
     }
 
     public function printStickers()

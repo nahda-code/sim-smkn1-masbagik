@@ -55,6 +55,44 @@
   </div>
 </div>
 
+<?php if (isset($auth) && $auth->can('siakad.admin', $authUser ?? null)): ?>
+<div class="row g-4 mt-1">
+  <div class="col-lg-6">
+    <div class="sim-card">
+      <div class="sim-card-header"><h3 class="sim-card-title"><i class="bi bi-clock text-primary"></i> Kelola Slot Jam Pelajaran (Khusus Admin)</h3></div>
+      <div class="sim-card-body">
+        <form action="<?= site_url('siakad/slot/store') ?>" method="post" class="row g-2 align-items-end">
+          <?= csrf_field() ?>
+          <div class="col-2"><label class="form-label">Jam</label><input type="number" name="jam_ke" class="form-control" min="1" max="12" value="1" required></div>
+          <div class="col-3"><label class="form-label">Mulai</label><input type="time" name="jam_mulai" class="form-control" value="07:15" required></div>
+          <div class="col-3"><label class="form-label">Selesai</label><input type="time" name="jam_selesai" class="form-control" value="08:00" required></div>
+          <div class="col-4"><button type="submit" class="btn-sim btn-soft-indigo w-100"><i class="bi bi-save"></i> Simpan Slot</button></div>
+        </form>
+        <div class="d-flex flex-wrap gap-1 mt-3">
+          <?php foreach (($slots ?? []) as $sl): ?>
+            <span class="sim-badge sim-badge-slate font-mono-code">J<?= (int) $sl['jam_ke'] ?> <?= esc($sl['jam_mulai']) ?>–<?= esc($sl['jam_selesai']) ?></span>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="sim-card">
+      <div class="sim-card-header"><h3 class="sim-card-title"><i class="bi bi-unlock text-warning"></i> Buka Kunci Jurnal Lewat Tanggal (Khusus Admin)</h3></div>
+      <div class="sim-card-body">
+        <form action="<?= site_url('siakad/jurnal/unlock') ?>" method="post" class="row g-2 align-items-end">
+          <?= csrf_field() ?>
+          <div class="col-md-5"><label class="form-label">Jadwal</label><select name="id_jadwal" class="form-select" required><?php foreach (($rows ?? []) as $r): ?><option value="<?= (int) $r['id'] ?>"><?= esc($r['nama_rombel']) ?> — <?= esc($r['nama_mapel']) ?></option><?php endforeach; ?></select></div>
+          <div class="col-md-4"><label class="form-label">Tanggal</label><input type="date" name="tanggal" class="form-control" value="<?= date('Y-m-d', strtotime('-1 day')) ?>" required></div>
+          <div class="col-md-3"><button type="submit" class="btn-sim btn-soft-amber w-100"><i class="bi bi-unlock"></i> Unlock</button></div>
+          <div class="col-12"><input type="text" name="alasan" class="form-control form-control-sm" placeholder="Alasan pembukaan kunci (mis. guru sakit/kendala jaringan)..."></div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+<?php endif; ?>
+
 <!-- Modal Tambah Jadwal -->
 <div class="modal fade" id="modalJadwal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('siakad/jadwal/store') ?>" method="post">

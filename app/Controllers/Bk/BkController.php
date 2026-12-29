@@ -85,16 +85,28 @@ class BkController extends BaseSimController
 
     public function index()
     {
-        $taId = (int) $this->auth->activeTahunAjaran()['id'];
-        $svc  = new BkService($this->db);
+        $taId   = (int) $this->auth->activeTahunAjaran()['id'];
+        $svc    = new BkService($this->db);
+        $user   = $this->auth->currentUser();
+        $roles  = $this->auth->effectiveRoles($user);
+        $guruId = (int) ($user['guru_id'] ?? 0);
+        $isGlobal = $this->auth->hasAnyRole(['admin', 'kesiswaan', 'bk'], $user);
+        $lockedRombels = ! $isGlobal && in_array('wali_kelas', $roles, true) ? $this->auth->managedRombelIds($guruId, $taId) : [];
+        $lockedSiswas  = ! $isGlobal && $lockedRombels === [] && in_array('guru_wali', $roles, true) ? $this->auth->mentoredSiswaIds($guruId) : [];
 
-        $siswas = $this->db->table('siswa s')
+        $sb = $this->db->table('siswa s')
             ->select('s.*, r.nama_rombel')
             ->join('rombel r', 'r.id = s.id_rombel', 'left')
             ->where('s.status_aktif', 1)
             ->orderBy('r.nama_rombel', 'ASC')
-            ->orderBy('s.nama', 'ASC')
-            ->get()->getResultArray();
+            ->orderBy('s.nama', 'ASC');
+        if ($lockedRombels !== []) {
+            $sb->whereIn('s.id_rombel', $lockedRombels);
+        } elseif ($lockedSiswas !== []) {
+            $sb->whereIn('s.id', $lockedSiswas);
+        }
+        $siswas   = $sb->get()->getResultArray();
+        $siswaIds = array_map(static fn (array $r): int => (int) $r['id'], $siswas);
 
         $summary = [];
         foreach ($siswas as $s) {
@@ -107,21 +119,27 @@ class BkController extends BaseSimController
         }
         usort($summary, static fn ($a, $b): int => $b['poin'] <=> $a['poin']);
 
-        $surats = $this->db->table('bk_surat_panggilan sp')
-            ->select('sp.*, s.nama AS nama_siswa, r.nama_rombel')
-            ->join('siswa s', 's.id = sp.id_siswa')
-            ->join('rombel r', 'r.id = s.id_rombel', 'left')
-            ->where('sp.id_tahun_ajaran', $taId)
-            ->orderBy('sp.id', 'DESC')
-            ->get()->getResultArray();
+        $surats = [];
+        $prestasis = [];
+        if ($siswaIds !== []) {
+            $surats = $this->db->table('bk_surat_panggilan sp')
+                ->select('sp.*, s.nama AS nama_siswa, r.nama_rombel')
+                ->join('siswa s', 's.id = sp.id_siswa')
+                ->join('rombel r', 'r.id = s.id_rombel', 'left')
+                ->where('sp.id_tahun_ajaran', $taId)
+                ->whereIn('sp.id_siswa', $siswaIds)
+                ->orderBy('sp.id', 'DESC')
+                ->get()->getResultArray();
 
-        $prestasis = $this->db->table('bk_prestasi pr')
-            ->select('pr.*, s.nama AS nama_siswa, r.nama_rombel')
-            ->join('siswa s', 's.id = pr.id_siswa')
-            ->join('rombel r', 'r.id = s.id_rombel', 'left')
-            ->where('pr.id_tahun_ajaran', $taId)
-            ->orderBy('pr.id', 'DESC')
-            ->get()->getResultArray();
+            $prestasis = $this->db->table('bk_prestasi pr')
+                ->select('pr.*, s.nama AS nama_siswa, r.nama_rombel')
+                ->join('siswa s', 's.id = pr.id_siswa')
+                ->join('rombel r', 'r.id = s.id_rombel', 'left')
+                ->where('pr.id_tahun_ajaran', $taId)
+                ->whereIn('pr.id_siswa', $siswaIds)
+                ->orderBy('pr.id', 'DESC')
+                ->get()->getResultArray();
+        }
 
         return view('bk/index', $this->viewData('E-BK: Ambang Poin, Surat Panggilan PDF & Prestasi', 'bk_index', [
             'ambangs'   => $this->db->table('bk_aturan_ambang')->orderBy('min_poin', 'ASC')->get()->getResultArray(),
@@ -160,8 +178,15 @@ class BkController extends BaseSimController
         $filePath = null;
         $file     = $this->request->getFile('file_piagam');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $filePath = (new ProtectedUploadService())->store($file, 'piagam', ['pdf', 'jpg', 'jpeg', 'png'], 4096);
+            try {
+                $filePath = (new ProtectedUploadService())->store($file, 'piagam', ['pdf', 'jpg', 'jpeg', 'png'], 4096);
+            } catch (\Throwable $e) {
+                return redirect()->back()->with('error', $e->getMessage());
+            }
         }
+
+        $canAutoVerify = $this->auth->hasAnyRole(['admin', 'kesiswaan', 'bk']);
+        $userId        = (int) ($this->auth->currentUser()['id'] ?? 0);
 
         $this->db->table('bk_prestasi')->insert([
             'id_tahun_ajaran'   => $taId,
@@ -170,15 +195,15 @@ class BkController extends BaseSimController
             'tingkat'           => (string) ($this->request->getPost('tingkat') ?: 'Kabupaten'),
             'peringkat'         => (string) ($this->request->getPost('peringkat') ?: 'Juara 1'),
             'tanggal'           => (string) ($this->request->getPost('tanggal') ?: date('Y-m-d')),
-            'poin_apresiasi'    => (int) ($this->request->getPost('poin_apresiasi') ?: 20),
+            'poin_apresiasi'    => max(0, min(100, (int) ($this->request->getPost('poin_apresiasi') ?: 20))),
             'file_piagam'       => $filePath,
-            'status_verifikasi' => 'terverifikasi',
-            'input_by'          => (int) ($this->auth->currentUser()['id'] ?? 0),
-            'verified_by'       => (int) ($this->auth->currentUser()['id'] ?? 0),
+            'status_verifikasi' => $canAutoVerify ? 'terverifikasi' : 'pending',
+            'input_by'          => $userId,
+            'verified_by'       => $canAutoVerify ? $userId : null,
             'created_at'        => date('Y-m-d H:i:s'),
         ]);
 
-        return redirect()->to(site_url('bk'))->with('success', 'Prestasi siswa tersimpan & otomatis menyuplai Komponen 4 Portal SPMI.');
+        return redirect()->to(site_url('bk'))->with('success', $canAutoVerify ? 'Prestasi siswa terverifikasi & menyuplai Komponen 4 Portal SPMI.' : 'Usulan prestasi terkirim untuk verifikasi Kesiswaan/BK.');
     }
 
     public function konseling()

@@ -5,7 +5,7 @@
   <div class="sim-card-header">
     <div>
       <h2 class="sim-card-title"><i class="bi bi-database-check text-primary"></i> <?= esc($drill['title']) ?></h2>
-      <div class="small text-muted">Menampilkan <?= count($drill['rows'] ?? []) ?> catatan transaksi riil<?= $from ? " ({$from} s.d {$to})" : '' ?></div>
+      <div class="small text-muted">Menampilkan <?= count($drill['rows'] ?? []) ?> catatan transaksi riil<?= $from ? ' (' . esc($from) . ' s.d ' . esc($to) . ')' : '' ?></div>
     </div>
     <a href="<?= site_url(($isAsesor ?? false) ? 'spmi/asesor' : 'spmi?stage=p2') ?>" class="btn-sim btn-sim-outline btn-sim-sm"><i class="bi bi-arrow-left"></i> Kembali</a>
   </div>

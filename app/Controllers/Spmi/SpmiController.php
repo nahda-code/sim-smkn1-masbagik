@@ -91,11 +91,16 @@ class SpmiController extends BaseSimController
         $filePath = null;
         $file = $this->request->getFile('file_dokumen');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $filePath = (new ProtectedUploadService())->store($file, 'spmi', ['pdf', 'doc', 'docx', 'jpg', 'png'], 8192);
+            try {
+                $filePath = (new ProtectedUploadService())->store($file, 'spmi', ['pdf', 'doc', 'docx', 'jpg', 'png'], 8192);
+            } catch (\Throwable $e) {
+                return redirect()->back()->with('error', $e->getMessage());
+            }
         }
+        $dokInd = $this->db->table('spmi_indikator')->where('metric_key', 'spmi_dokumen_count')->get()->getRowArray();
         $this->db->table('spmi_dokumen_bukti')->insert([
             'id_tahun_ajaran' => $taId,
-            'id_indikator'    => 3,
+            'id_indikator'    => (int) ($dokInd['id'] ?? 3),
             'kategori'        => (string) ($this->request->getPost('kategori') ?: 'SOP'),
             'judul_dokumen'   => trim((string) $this->request->getPost('judul_dokumen')),
             'nomor_dokumen'   => trim((string) $this->request->getPost('nomor_dokumen')),
@@ -109,13 +114,25 @@ class SpmiController extends BaseSimController
 
     public function storeAuditRtl()
     {
-        $taId = (int) $this->auth->activeTahunAjaran()['id'];
+        $taId  = (int) $this->auth->activeTahunAjaran()['id'];
+        $indId = (int) $this->request->getPost('id_indikator');
+        $live  = (new SpmiMetricsService($this->db))->computeAll($taId);
+        $real  = 0.0;
+        $targ  = 0.0;
+        foreach ($live['indikators'] as $ind) {
+            if ((int) $ind['id'] === $indId) {
+                $real = (float) $ind['live_value'];
+                $targ = (float) $ind['target_nilai'];
+                break;
+            }
+        }
+
         $this->db->table('spmi_audit_tindak_lanjut')->insert([
             'id_tahun_ajaran'       => $taId,
-            'id_indikator'          => (int) $this->request->getPost('id_indikator'),
+            'id_indikator'          => $indId,
             'tahap'                 => (string) ($this->request->getPost('tahap') ?: 'RTL'),
-            'realisasi_snapshot'    => (float) $this->request->getPost('realisasi_snapshot'),
-            'target_snapshot'       => (float) $this->request->getPost('target_snapshot'),
+            'realisasi_snapshot'    => $real,
+            'target_snapshot'       => $targ,
             'temuan'                => trim((string) $this->request->getPost('temuan')),
             'rencana_tindak_lanjut' => trim((string) $this->request->getPost('rencana_tindak_lanjut')),
             'pic_nama'              => trim((string) $this->request->getPost('pic_nama')),

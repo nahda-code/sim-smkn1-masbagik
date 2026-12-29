@@ -34,7 +34,11 @@
           <span style="font-size:6pt;font-weight:700;background:rgba(255,255,255,0.22);padding:1.5px 5px;border-radius:99px"><?= esc($c['badge_label']) ?></span>
         </div>
         <div style="padding:2.5mm 3mm;display:flex;align-items:center;gap:2.5mm;flex:1">
-          <div style="width:14mm;height:19mm;border-radius:2mm;background:#f1f5f9;border:0.3mm solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:6.5pt;color:#64748b;font-weight:700;flex-shrink:0">FOTO</div>
+          <?php if (! empty($c['foto'])): ?>
+            <img src="<?= site_url('files/' . $c['foto']) ?>" alt="Foto" style="width:14mm;height:19mm;object-fit:cover;border-radius:2mm;border:0.3mm solid #cbd5e1;flex-shrink:0">
+          <?php else: ?>
+            <div style="width:14mm;height:19mm;border-radius:2mm;background:#f1f5f9;border:0.3mm solid #cbd5e1;display:flex;align-items:center;justify-content:center;font-size:6.5pt;color:#64748b;font-weight:700;flex-shrink:0">FOTO</div>
+          <?php endif; ?>
           <div style="flex:1;min-width:0;line-height:1.28">
             <div style="font-size:8.2pt;font-weight:800;color:#0f172a;text-transform:uppercase"><?= esc($c['nama']) ?></div>
             <div style="font-size:6.4pt;color:#475569;font-family:monospace"><?= esc($c['line1']) ?></div>

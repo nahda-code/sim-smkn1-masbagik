@@ -52,6 +52,35 @@ class WaQueueService
     }
 
     /**
+     * Validasi URL gateway WA agar hanya http/https ke host publik (anti-SSRF).
+     */
+    public function isSafeGatewayUrl(string $url): bool
+    {
+        $parts = parse_url($url);
+        if (! is_array($parts)) {
+            return false;
+        }
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host   = strtolower((string) ($parts['host'] ?? ''));
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '' || $host === 'localhost') {
+            return false;
+        }
+        if (filter_var($host, FILTER_VALIDATE_IP)) {
+            return filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) !== false;
+        }
+        $ips = @gethostbynamel($host);
+        if (! is_array($ips) || $ips === []) {
+            return false;
+        }
+        foreach ($ips as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
      * Memproses antrean pesan WA asinkron secara bertahap (mendukung mode simulasi & REST API Fonnte/Wablas/WAHA).
      *
      * @return array{processed:int, sent:int, failed:int}
@@ -70,15 +99,28 @@ class WaQueueService
             ->get()
             ->getResultArray();
 
-        $sent   = 0;
-        $failed = 0;
+        $processed = 0;
+        $sent      = 0;
+        $failed    = 0;
 
         foreach ($items as $item) {
+            // Klaim atomik mencegah cron paralel mengirim pesan yang sama dua kali
+            $this->db->table('wa_outbox')
+                ->where('id', $item['id'])
+                ->where('status', 'pending')
+                ->update(['status' => 'processing']);
+            if ($this->db->affectedRows() === 0) {
+                continue;
+            }
+            $processed++;
+
             $ok  = false;
             $err = null;
 
             if ($simMode || $apiUrl === '' || $apiToken === '') {
                 $ok = true;
+            } elseif (! $this->isSafeGatewayUrl($apiUrl)) {
+                $err = 'URL gateway WA ditolak (harus http/https ke host publik).';
             } else {
                 $ch = curl_init($apiUrl);
                 if ($ch !== false) {
@@ -92,6 +134,7 @@ class WaQueueService
                         CURLOPT_HTTPHEADER     => ['Authorization: ' . $apiToken],
                         CURLOPT_RETURNTRANSFER => true,
                         CURLOPT_TIMEOUT        => 8,
+                        CURLOPT_FOLLOWLOCATION => false,
                     ]);
                     $resp = curl_exec($ch);
                     $code = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -121,6 +164,6 @@ class WaQueueService
             }
         }
 
-        return ['processed' => count($items), 'sent' => $sent, 'failed' => $failed];
+        return ['processed' => $processed, 'sent' => $sent, 'failed' => $failed];
     }
 }

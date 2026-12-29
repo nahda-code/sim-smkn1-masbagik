@@ -231,7 +231,10 @@
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
-<?php if ($stage === 'p2'): ?>
+<?php if ($stage === 'p2'):
+  $tMap = [];
+  foreach ($inds as $ind) { $tMap[$ind['metric_key']] = (float) $ind['target_nilai']; }
+?>
 <script>
 const ctx = document.getElementById('spmiChart');
 if (ctx && window.Chart) {
@@ -241,7 +244,7 @@ if (ctx && window.Chart) {
       labels: ['Disiplin', 'Kasus BK', 'Jurnal/Prgkt', 'Utilisasi'],
       datasets: [
         { label: 'Realisasi (%)', data: [<?= (float) $kpis['disiplin'] ?>, <?= (float) $kpis['kasus_bk'] ?>, <?= (float) $kpis['jurnal'] ?>, <?= (float) $kpis['utilisasi'] ?>], backgroundColor: ['#10b981', '#4f46e5', '#f59e0b', '#64748b'], borderRadius: 8 },
-        { label: 'Target (%)', data: [90, 95, 85, 50], backgroundColor: 'rgba(148,163,184,0.28)', borderRadius: 8 }
+        { label: 'Target (%)', data: [<?= $tMap['presensi_disiplin_rate'] ?? 90 ?>, <?= $tMap['bk_penanganan_rate'] ?? 95 ?>, <?= $tMap['siakad_jurnal_perangkat_rate'] ?? 85 ?>, <?= $tMap['sarpras_utilisasi_rate'] ?? 50 ?>], backgroundColor: 'rgba(148,163,184,0.28)', borderRadius: 8 }
       ]
     },
     options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, max: 100 } } }

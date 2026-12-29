@@ -116,18 +116,23 @@
     },
     quickScan(code) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): tidak dapat mencatat scan.' }); return; }
       const nis = String(code || '').trim();
       const s = db.siswas.find((x) => x.nis === nis || x.nisn === nis);
       if (!s) { Swal.fire({ toast: true, icon: 'error', title: 'NIS ' + nis + ' tidak ditemukan.' }); return; }
       const ex = db.presensi.find((p) => p.id_siswa === s.id && p.tanggal === SimStore.today);
-      const jam = new Date().toTimeString().slice(0, 5);
+      const nowMs = Date.now();
+      const jam = new Date(nowMs).toTimeString().slice(0, 5);
       if (!ex) {
-        db.presensi.unshift({ id: Date.now(), id_siswa: s.id, tanggal: SimStore.today, jam_masuk: jam, jam_pulang: '', status: 'Hadir', metode: 'usb_scanner' });
+        db.presensi.unshift({ id: nowMs, id_siswa: s.id, tanggal: SimStore.today, jam_masuk: jam, jam_pulang: '', status: 'Hadir', metode: 'usb_scanner', last_scan_ms: nowMs });
         SimStore.enqueueWa(s.no_wa, s.ortu, 'presensi_masuk', `[SMKN 1 Masbagik] ${s.nama} (${s.rombel}) tercatat MASUK pukul ${jam} WITA (Tepat Waktu).`);
         SimStore.save();
         Swal.fire({ toast: true, icon: 'success', title: `MASUK • ${jam} WITA — ${s.nama} → WA Outbox (18 ms)` });
+      } else if (ex.last_scan_ms && (nowMs - ex.last_scan_ms) < 5 * 60 * 1000) {
+        Swal.fire({ toast: true, icon: 'warning', title: `Debounce anti-duplikat (<5 mnt): ${s.nama} baru saja dipindai.` });
       } else if (!ex.jam_pulang) {
         ex.jam_pulang = jam;
+        ex.last_scan_ms = nowMs;
         SimStore.enqueueWa(s.no_wa, s.ortu, 'presensi_pulang', `[SMKN 1 Masbagik] ${s.nama} (${s.rombel}) tercatat PULANG pukul ${jam} WITA.`);
         SimStore.save();
         Swal.fire({ toast: true, icon: 'success', title: `PULANG • ${jam} WITA — ${s.nama} → WA Outbox` });
@@ -138,6 +143,7 @@
     },
     closeDailyAlfa() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       let count = 0;
       db.siswas.forEach((s) => {
         if (s.pkl) return;
@@ -154,6 +160,7 @@
     },
     processWa() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       let c = 0;
       db.waOutbox.forEach((w) => { if (w.status === 'pending') { w.status = 'sent'; c++; } });
       SimStore.save();
@@ -184,8 +191,9 @@
     },
     decideIzin(id, dec) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const iz = db.izins.find((x) => x.id === id);
-      if (!iz) return;
+      if (!iz || iz.status !== 'pending') return;
       iz.status = dec;
       iz.catatan = dec === 'disetujui' ? 'Disetujui Wali Kelas' : 'Ditolak Wali Kelas';
       if (dec === 'disetujui') {
@@ -199,6 +207,7 @@
     },
     submitLapor() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const sid = parseInt(document.getElementById('lpSiswa').value, 10);
       const mid = parseInt(document.getElementById('lpMaster').value, 10);
       const krono = document.getElementById('lpKrono').value.trim() || 'Dilaporkan melalui Portal Lapor Guru.';
@@ -215,8 +224,9 @@
     },
     validatePelanggaran(id, dec) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const p = db.pelanggarans.find((x) => x.id === id);
-      if (!p) return;
+      if (!p || p.status !== 'pending') return;
       p.status = dec;
       p.catatan_audit = dec === 'valid' ? 'Diverifikasi & tercatat pada audit SPMI.' : 'Ditolak setelah klarifikasi.';
       SimStore.save();
@@ -225,7 +235,10 @@
     },
     openSuratPreview(sid, poin) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const s = db.siswas.find((x) => x.id === sid);
+      if (!s) return;
+      db.surats.push({ id: Date.now(), id_siswa: sid, tanggal: SimStore.today, poin });
       SimStore.enqueueWa(s.no_wa, s.ortu, 'bk_surat_panggilan', `[SMKN 1 Masbagik] Surat Panggilan Pembinaan diterbitkan a.n ${s.nama} (${poin} poin valid).`);
       SimStore.save();
       Swal.fire({ icon: 'success', title: 'Surat Panggilan PDF Siap + WA Terantre', text: `Nomor: 421.5/001/BK-SMKN1MBG/2026 a.n ${s.nama} (${s.rombel}, ${poin} poin valid). Notifikasi telah masuk WA Outbox.` });
@@ -233,6 +246,7 @@
     },
     addPrestasiPrompt() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       db.prestasis.unshift({ id: Date.now(), id_siswa: 1, nama: 'Juara 1 Lomba Cyber Security SMK Tingkat Nasional', tingkat: 'Nasional', peringkat: 'Juara 1', poin: 50, tanggal: SimStore.today });
       SimStore.save();
       Swal.fire({ toast: true, icon: 'success', title: 'Prestasi ditambahkan → Komponen 4 Portal SPMI otomatis bertambah!' });
@@ -240,6 +254,7 @@
     },
     importSampleCsv() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       if (db.siswas.some((s) => s.nis === '2026091')) {
         Swal.fire({ toast: true, icon: 'info', title: 'Contoh data CSV Dapodik sudah diimpor sebelumnya.' });
         return;
@@ -264,24 +279,30 @@
     },
     borrowAset(mode) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const nis = document.getElementById('srpCitizen').value.trim();
       const codes = document.getElementById('srpItems').value.split(/[\s,;]+/).filter(Boolean);
-      const s = db.siswas.find((x) => x.nis === nis) || db.siswas[0];
+      const s = db.siswas.find((x) => x.nis === nis || x.nisn === nis);
+      const g = !s ? db.gurus.find((x) => x.nip === nis) : null;
+      if (!s && !g) { Swal.fire({ toast: true, icon: 'error', title: 'Kartu Warga ' + nis + ' tidak ditemukan.' }); return; }
       const picked = [];
       for (const c of codes) {
-        const a = db.asets.find((x) => x.kode === c && x.stok_tersedia > 0);
+        const a = db.asets.find((x) => x.kode === c && x.stok_tersedia > 0 && x.jenis === mode);
         if (a) { a.stok_tersedia--; picked.push({ kode: a.kode, nama: a.nama, status: 'dipinjam', kondisi: '' }); }
       }
-      if (!picked.length) { Swal.fire({ toast: true, icon: 'error', title: 'Kode barcode tidak valid atau stok habis.' }); return; }
-      db.sirkulasis.unshift({ id: Date.now(), kode_trx: 'CIR-' + String(Date.now()).slice(-6), jenis: mode, peminjam: `${s.nama} (${s.rombel})`, nis: s.nis, items: picked, batas: SimStore.today + ' 15:00', status: 'dipinjam' });
+      if (!picked.length) { Swal.fire({ toast: true, icon: 'error', title: 'Kode barcode tidak valid untuk unit ini atau stok habis.' }); return; }
+      const borrowerLabel = s ? `${s.nama} (${s.rombel})` : `${g.nama} (${g.jabatan})`;
+      const borrowerCode = s ? s.nis : g.nip;
+      db.sirkulasis.unshift({ id: Date.now(), kode_trx: 'CIR-' + String(Date.now()).slice(-6), jenis: mode, peminjam: borrowerLabel, nis: borrowerCode, items: picked, batas: SimStore.today + ' 15:00', status: 'dipinjam' });
       SimStore.save();
       Swal.fire({ toast: true, icon: 'success', title: `Peminjaman double-scan (${picked.length} item) tersimpan!` });
       render();
     },
     returnAset(id, kondisi) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const trx = db.sirkulasis.find((x) => x.id === id);
-      if (!trx) return;
+      if (!trx || trx.status === 'selesai') return;
       trx.status = 'selesai';
       trx.items.forEach((it) => {
         it.status = 'kembali';
@@ -301,6 +322,7 @@
     },
     assignInval(jid) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const j = db.jadwals.find((x) => x.id === jid);
       if (!j) return;
       j.inval = 'Rina Kartika, S.Pd.';
@@ -311,6 +333,7 @@
     },
     submitJurnal() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const jid = parseInt(document.getElementById('jrJadwal').value, 10);
       const materi = document.getElementById('jrMateri').value.trim();
       const bolos = document.getElementById('jrBolosChk').checked;
@@ -325,6 +348,7 @@
     },
     validatePerangkat(id, st) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const p = db.perangkats.find((x) => x.id === id);
       if (!p) return;
       p.status = st;
@@ -334,10 +358,11 @@
       render();
     },
     testAddJadwal() {
+      const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const st = parseInt(document.getElementById('jdStart').value, 10);
       const en = parseInt(document.getElementById('jdEnd').value, 10);
       const rg = document.getElementById('jdRuang').value.trim();
-      const db = SimStore.get();
       const conflict = db.jadwals.find((j) => j.ruang.toLowerCase() === rg.toLowerCase() && j.jam_mulai <= en && j.jam_selesai >= st);
       if (conflict) {
         Swal.fire({ icon: 'error', title: 'Bentrok Ruang / Bengkel Terdeteksi!', text: `${rg} sudah dipakai ${conflict.rombel} (${conflict.mapel}) pada jam ke-${conflict.jam_mulai}–${conflict.jam_selesai}.` });
@@ -350,6 +375,7 @@
     },
     togglePklTkj() {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const nowPkl = !db.siswas.find((s) => s.id_rombel === 1)?.pkl;
       db.siswas.forEach((s) => { if (s.id_rombel === 1) s.pkl = nowPkl; });
       SimStore.save();
@@ -364,6 +390,7 @@
     },
     approveRtl(id) {
       const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const r = db.spmiRtls.find((x) => x.id === id);
       if (r) r.disahkan = true;
       SimStore.save();

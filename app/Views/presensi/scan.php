@@ -119,15 +119,31 @@ form.addEventListener('submit', async function (e) {
   const ok = !!data.ok;
   fb.style.background = ok ? '#ecfdf5' : '#fff1f2';
   fb.style.borderColor = ok ? '#10b981' : '#f43f5e';
-  fb.innerHTML =
-    '<div class="fw-bold fs-6 ' + (ok ? 'text-success' : 'text-danger') + '">' + (data.message || '') + '</div>' +
-    '<div class="small text-muted mt-1">Respons server: ' + (data.elapsed_ms || 0) + ' ms • Antrean WA asinkron</div>';
+  fb.textContent = '';
+  const msgDiv = document.createElement('div');
+  msgDiv.className = 'fw-bold fs-6 ' + (ok ? 'text-success' : 'text-danger');
+  msgDiv.textContent = data.message || '';
+  const subDiv = document.createElement('div');
+  subDiv.className = 'small text-muted mt-1';
+  subDiv.textContent = 'Respons server: ' + (data.elapsed_ms || 0) + ' ms • Antrean WA asinkron';
+  fb.appendChild(msgDiv);
+  fb.appendChild(subDiv);
   Swal.fire({ toast: true, icon: ok ? 'success' : 'warning', title: data.message });
   codeInp.value = '';
   codeInp.focus();
   if (ok && data.siswa) {
     const tr = document.createElement('tr');
-    tr.innerHTML = '<td><div class="fw-semibold">' + data.siswa.nama + '</div><div class="font-mono-code text-muted">' + data.siswa.nis + '</div></td><td>' + (data.siswa.nama_rombel || '-') + '</td><td class="font-mono-code">' + (data.event === 'MASUK' ? data.jam : '-') + '</td><td class="font-mono-code">' + (data.event === 'PULANG' ? data.jam : '-') + '</td><td><span class="sim-badge sim-badge-emerald">' + data.status + '</span></td>';
+    const td1 = document.createElement('td');
+    const nm = document.createElement('div'); nm.className = 'fw-semibold'; nm.textContent = data.siswa.nama || '';
+    const ns = document.createElement('div'); ns.className = 'font-mono-code text-muted'; ns.textContent = data.siswa.nis || '';
+    td1.appendChild(nm); td1.appendChild(ns);
+    const td2 = document.createElement('td'); td2.textContent = data.siswa.nama_rombel || '-';
+    const td3 = document.createElement('td'); td3.className = 'font-mono-code'; td3.textContent = data.event === 'MASUK' ? (data.jam || '-') : '-';
+    const td4 = document.createElement('td'); td4.className = 'font-mono-code'; td4.textContent = data.event === 'PULANG' ? (data.jam || '-') : '-';
+    const td5 = document.createElement('td');
+    const bd = document.createElement('span'); bd.className = 'sim-badge sim-badge-emerald'; bd.textContent = data.status || '';
+    td5.appendChild(bd);
+    tr.append(td1, td2, td3, td4, td5);
     document.getElementById('liveScanBody').prepend(tr);
   }
 });

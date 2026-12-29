@@ -41,6 +41,7 @@ fi
 
 if [ ! -f "$REPO_ROOT/.env" ]; then
   ENC_KEY="$(php -r 'echo bin2hex(random_bytes(32));')"
+  CRON_TOK="$(php -r 'echo bin2hex(random_bytes(16));')"
   cat <<EOF > "$REPO_ROOT/.env"
 CI_ENVIRONMENT = production
 
@@ -49,6 +50,8 @@ app.indexPage = ''
 app.appTimezone = 'Asia/Makassar'
 
 encryption.key = 'hex2bin:${ENC_KEY}'
+sim.cronToken = '${CRON_TOK}'
+sim.demoMode = true
 
 database.default.hostname = '127.0.0.1'
 database.default.database = 'db_sim_smkn1masbagik'

@@ -177,7 +177,11 @@ class MasterController extends BaseSimController
 
         $fotoFile = $this->request->getFile('foto');
         if ($fotoFile && $fotoFile->isValid() && ! $fotoFile->hasMoved()) {
-            $payload['foto'] = (new ProtectedUploadService())->store($fotoFile, 'foto', ['jpg', 'jpeg', 'png', 'webp'], 2048);
+            try {
+                $payload['foto'] = (new ProtectedUploadService())->store($fotoFile, 'foto', ['jpg', 'jpeg', 'png', 'webp'], 2048);
+            } catch (\RuntimeException $e) {
+                return redirect()->back()->withInput()->with('error', $e->getMessage());
+            }
         }
 
         if ($id > 0) {
@@ -209,7 +213,14 @@ class MasterController extends BaseSimController
         if (! $file || ! $file->isValid()) {
             return redirect()->back()->with('error', 'Pilih berkas CSV terlebih dahulu.');
         }
-        $tmp = WRITEPATH . 'cache/import_' . uniqid() . '.csv';
+        $ext = strtolower((string) $file->getClientExtension());
+        if (! in_array($ext, ['csv', 'txt'], true)) {
+            return redirect()->back()->with('error', 'Format berkas harus CSV (.csv).');
+        }
+        if ($file->getSize() > 5 * 1024 * 1024) {
+            return redirect()->back()->with('error', 'Ukuran berkas CSV maksimal 5 MB.');
+        }
+        $tmp = WRITEPATH . 'cache/import_' . uniqid('', true) . '.csv';
         $file->move(WRITEPATH . 'cache', basename($tmp));
 
         $importer = new CsvImporter($this->db);

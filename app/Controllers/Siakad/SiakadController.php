@@ -177,7 +177,11 @@ class SiakadController extends BaseSimController
         $filePath = null;
         $file     = $this->request->getFile('file_perangkat');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $filePath = (new ProtectedUploadService())->store($file, 'perangkat', ['pdf', 'doc', 'docx'], 8192);
+            try {
+                $filePath = (new ProtectedUploadService())->store($file, 'perangkat', ['pdf', 'doc', 'docx'], 8192);
+            } catch (\RuntimeException $e) {
+                return redirect()->back()->withInput()->with('error', $e->getMessage());
+            }
         }
 
         $this->db->table('siakad_perangkat_ajar')->insert([
@@ -193,6 +197,48 @@ class SiakadController extends BaseSimController
         ]);
 
         return redirect()->to(site_url('siakad/perangkat'))->with('success', 'Perangkat ajar diunggah dan menunggu validasi Waka Kurikulum.');
+    }
+
+    public function storeSlot()
+    {
+        $jamKe      = (int) $this->request->getPost('jam_ke');
+        $jamMulai   = trim((string) $this->request->getPost('jam_mulai'));
+        $jamSelesai = trim((string) $this->request->getPost('jam_selesai'));
+        $label      = trim((string) $this->request->getPost('label'));
+        if ($jamKe <= 0 || $jamMulai === '' || $jamSelesai === '') {
+            return redirect()->back()->with('error', 'Nomor jam, jam mulai, dan jam selesai wajib diisi.');
+        }
+
+        $exists = $this->db->table('siakad_slot_jam')->where('jam_ke', $jamKe)->get()->getRowArray();
+        $data   = [
+            'jam_ke'      => $jamKe,
+            'jam_mulai'   => $jamMulai,
+            'jam_selesai' => $jamSelesai,
+            'label'       => $label !== '' ? $label : "Jam ke-{$jamKe}",
+        ];
+        if ($exists) {
+            $this->db->table('siakad_slot_jam')->where('id', (int) $exists['id'])->update($data);
+        } else {
+            $this->db->table('siakad_slot_jam')->insert($data);
+        }
+        return redirect()->to(site_url('siakad/jadwal'))->with('success', "Slot Jam ke-{$jamKe} ({$jamMulai}–{$jamSelesai}) tersimpan.");
+    }
+
+    public function unlockJurnal()
+    {
+        $jadwalId = (int) $this->request->getPost('id_jadwal');
+        $tanggal  = trim((string) $this->request->getPost('tanggal'));
+        $alasan   = trim((string) $this->request->getPost('alasan'));
+        if ($jadwalId <= 0 || $tanggal === '') {
+            return redirect()->back()->with('error', 'Jadwal dan tanggal wajib dipilih untuk membuka kunci jurnal.');
+        }
+        (new SiakadService($this->db))->unlockJournal(
+            $jadwalId,
+            $tanggal,
+            (int) ($this->auth->currentUser()['id'] ?? 0),
+            $alasan
+        );
+        return redirect()->to(site_url('siakad/jadwal'))->with('success', "Kunci jurnal tanggal {$tanggal} dibuka oleh Admin.");
     }
 
     public function validatePerangkat(int $id)
@@ -291,7 +337,11 @@ class SiakadController extends BaseSimController
         $fotoPath = null;
         $file     = $this->request->getFile('foto_kbm');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $fotoPath = (new ProtectedUploadService())->store($file, 'jurnal', ['jpg', 'jpeg', 'png', 'webp'], 4096);
+            try {
+                $fotoPath = (new ProtectedUploadService())->store($file, 'jurnal', ['jpg', 'jpeg', 'png', 'webp'], 4096);
+            } catch (\RuntimeException $e) {
+                return redirect()->back()->withInput()->with('error', $e->getMessage());
+            }
         }
 
         $svc = new SiakadService($this->db);

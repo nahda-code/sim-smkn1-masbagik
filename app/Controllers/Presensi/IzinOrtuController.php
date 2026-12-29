@@ -56,7 +56,11 @@ class IzinOrtuController extends BaseSimController
         $filePath = null;
         $file     = $this->request->getFile('file_surat');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $filePath = (new ProtectedUploadService())->store($file, 'izin', ['jpg', 'jpeg', 'png', 'webp', 'pdf'], 4096);
+            try {
+                $filePath = (new ProtectedUploadService())->store($file, 'izin', ['jpg', 'jpeg', 'png', 'webp', 'pdf'], 4096);
+            } catch (\Throwable $e) {
+                return redirect()->back()->with('error', $e->getMessage());
+            }
         }
 
         $svc = new PresensiService($this->db);

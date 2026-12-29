@@ -147,13 +147,18 @@ class PresensiController extends BaseSimController
             $izinBuilder->whereIn('s.id', $lockedSiswas);
         }
 
-        $auditLogs = $this->db->table('presensi_audit_log al')
+        $auditBuilder = $this->db->table('presensi_audit_log al')
             ->select('al.*, s.nama AS nama_siswa, u.nama_lengkap AS actor_nama')
             ->join('siswa s', 's.id = al.id_siswa', 'left')
             ->join('users u', 'u.id = al.actor_user_id', 'left')
             ->orderBy('al.id', 'DESC')
-            ->limit(40)
-            ->get()->getResultArray();
+            ->limit(40);
+        if ($lockedRombels !== []) {
+            $auditBuilder->whereIn('s.id_rombel', $lockedRombels);
+        } elseif ($lockedSiswas !== []) {
+            $auditBuilder->whereIn('al.id_siswa', $lockedSiswas);
+        }
+        $auditLogs = $auditBuilder->get()->getResultArray();
 
         return view('presensi/rekap', $this->viewData('Rekap Presensi, Log WA & Validasi Izin', 'presensi_rekap', [
             'from'          => $from,
@@ -194,8 +199,20 @@ class PresensiController extends BaseSimController
         $status  = (string) ($this->request->getPost('status') ?: 'Hadir');
         $alasan  = trim((string) $this->request->getPost('alasan'));
         $taId    = (int) $this->auth->activeTahunAjaran()['id'];
-        $actorId = (int) ($this->auth->currentUser()['id'] ?? 0);
+        $user    = $this->auth->currentUser();
+        $actorId = (int) ($user['id'] ?? 0);
         $now     = date('Y-m-d H:i:s');
+
+        $siswa = $this->db->table('siswa')->where('id', $siswaId)->get()->getRowArray();
+        if (! $siswa) {
+            return redirect()->back()->with('error', 'Siswa tidak ditemukan.');
+        }
+        if (! $this->auth->hasAnyRole(['admin', 'piket'], $user)) {
+            $managed = $this->auth->managedRombelIds((int) ($user['guru_id'] ?? 0), $taId);
+            if (! in_array((int) $siswa['id_rombel'], $managed, true)) {
+                return $this->denyForbidden('Wali Kelas hanya dapat mengoreksi presensi siswa di kelasnya sendiri.');
+            }
+        }
 
         $ex = $this->db->table('presensi_harian')->where('id_siswa', $siswaId)->where('tanggal', $tanggal)->get()->getRowArray();
         if ($ex) {

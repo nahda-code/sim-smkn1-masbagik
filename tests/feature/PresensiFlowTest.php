@@ -98,14 +98,21 @@ class PresensiFlowTest extends SimTestCase
         $svc  = new PresensiService($this->db);
         $date = '2026-12-30';
 
-        // Mark student 1 present & student 9 on PKL
+        // Mark student 1 present & rombel 3 (students 9 & 10, XI TKR 1) on date-bounded PKL
         $svc->recordScan('2026001', 'usb_scanner', 2, $date . ' 07:00:00');
-        $this->db->table('siswa')->where('id', 9)->update(['status_pkl' => 1]);
+        $this->db->table('hari_libur')->insert([
+            'id_tahun_ajaran' => 1,
+            'tanggal_mulai'   => $date,
+            'tanggal_selesai' => $date,
+            'keterangan'      => 'PKL XI TKR 1',
+            'tipe'            => 'pkl',
+            'id_rombel'       => 3,
+        ]);
 
         $waBefore = (int) $this->db->table('wa_outbox')->countAllResults();
         $res      = $svc->closeDailyAlfa($date, 2);
 
-        $this->assertEquals(10, $res['marked_alfa'], '12 active - 1 hadir - 1 PKL = 10 marked Alfa');
+        $this->assertEquals(9, $res['marked_alfa'], '12 active - 1 hadir - 2 PKL (XI TKR 1) = 9 marked Alfa');
         $this->assertGreaterThan($waBefore, (int) $this->db->table('wa_outbox')->countAllResults(), 'WA notices queued for Alfa students');
 
         $s9 = $this->db->table('presensi_harian')->where('id_siswa', 9)->where('tanggal', $date)->get()->getRowArray();

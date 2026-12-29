@@ -116,7 +116,7 @@
               <button class="sim-seg-btn ${tab==='kartu'?'active':''}" onclick="SimDemo.go('master','kartu')"><i class="bi bi-credit-card-2-front"></i> Studio Kartu CR80</button>
             </div>
             <div class="sim-btn-cluster">
-              <button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.importSampleCsv()"><i class="bi bi-file-earmark-spreadsheet"></i> Simulasi Import CSV Dapodik</button>
+              ${db.role !== 'asesor' ? '<button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.importSampleCsv()"><i class="bi bi-file-earmark-spreadsheet"></i> Simulasi Import CSV Dapodik</button>' : '<span class="sim-badge sim-badge-slate"><i class="bi bi-eye"></i> Read-Only Asesor</span>'}
               ${db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.addSiswaPrompt()"><i class="bi bi-plus-lg"></i> Tambah Siswa</button>' : ''}
             </div>
           </div>

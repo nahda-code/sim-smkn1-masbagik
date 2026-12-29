@@ -4,11 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Portal Izin Orang Tua — SMKN 1 Masbagik</title>
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-smkn1-masbagik.png') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/sim-theme.css') ?>">
 </head>
 <body style="min-height:100vh;background:linear-gradient(180deg,#eef2ff 0%,#f8fafc 45%)">
+<?php $showDemo = (ENVIRONMENT !== 'production') || filter_var(env('sim.demoMode', false), FILTER_VALIDATE_BOOLEAN); ?>
 <div class="sim-mobile-shell">
   <div class="text-center mb-4">
     <img src="<?= base_url('assets/img/logo-smkn1-masbagik.png') ?>" alt="SMKN 1 Masbagik" style="width:54px;height:54px;object-fit:contain;background:#fff;padding:6px;border-radius:16px;border:1px solid #c7d2fe;box-shadow:0 4px 12px rgba(79,70,229,0.1)">
@@ -43,7 +45,9 @@
         </div>
         <button type="submit" class="btn-sim btn-soft-indigo w-100"><i class="bi bi-shield-check"></i> Cek &amp; Verifikasi Data Anak</button>
       </form>
-      <div class="text-muted mt-2" style="font-size:0.75rem">Contoh uji coba: NISN <code>0091000001</code> • Tanggal lahir <code>2009-04-12</code> (Baiq Aulia Rahma).</div>
+      <?php if ($showDemo): ?>
+        <div class="text-muted mt-2" style="font-size:0.75rem">Contoh uji coba: NISN <code>0091000001</code> • Tanggal lahir <code>2009-04-12</code> (Baiq Aulia Rahma).</div>
+      <?php endif; ?>
     </div>
   </div>
 

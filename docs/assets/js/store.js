@@ -174,7 +174,14 @@
     const disiplin = pTot ? Math.round((pOk / pTot) * 1000) / 10 : 100;
 
     const bkValid = db.pelanggarans.filter((p) => p.status === 'valid');
-    const bkPct = bkValid.length ? 100 : 100;
+    const bkPending = db.pelanggarans.filter((p) => p.status === 'pending');
+    const bkActive = bkValid.length + bkPending.length;
+    const bkHandled = bkValid.filter((p) => {
+      const pts = bkValid.filter((x) => x.id_siswa === p.id_siswa).reduce((a, b) => a + b.poin, 0);
+      if (pts < 50) return true;
+      return db.konselings.some((k) => k.id_siswa === p.id_siswa) || db.surats.some((sr) => sr.id_siswa === p.id_siswa);
+    }).length;
+    const bkPct = bkActive ? Math.round((bkHandled / bkActive) * 1000) / 10 : 100;
 
     const prgOk = db.perangkats.filter((p) => p.status === 'disetujui').length;
     const prgPct = db.perangkats.length ? (prgOk / db.perangkats.length) * 100 : 0;

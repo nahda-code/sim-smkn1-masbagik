@@ -22,9 +22,10 @@
       </div>
 
       <div class="sim-segmented">
-        <a href="<?= site_url("presensi/rekap?tab=rekap&from={$from}&to={$to}&rombel={$rombelFilter}") ?>" class="sim-seg-btn <?= $tab === 'rekap' ? 'active' : '' ?>"><i class="bi bi-table"></i> Rekap Siswa</a>
-        <a href="<?= site_url("presensi/rekap?tab=log&from={$from}&to={$to}&rombel={$rombelFilter}") ?>" class="sim-seg-btn <?= $tab === 'log' ? 'active' : '' ?>"><i class="bi bi-clock-history"></i> Log Harian &amp; Audit</a>
-        <a href="<?= site_url("presensi/rekap?tab=izin&from={$from}&to={$to}&rombel={$rombelFilter}") ?>" class="sim-seg-btn <?= $tab === 'izin' ? 'active' : '' ?>"><i class="bi bi-envelope-check"></i> Validasi Izin</a>
+        <?php $qBase = ['from' => $from, 'to' => $to, 'rombel' => (int) $rombelFilter]; ?>
+        <a href="<?= site_url('presensi/rekap?' . http_build_query($qBase + ['tab' => 'rekap'])) ?>" class="sim-seg-btn <?= $tab === 'rekap' ? 'active' : '' ?>"><i class="bi bi-table"></i> Rekap Siswa</a>
+        <a href="<?= site_url('presensi/rekap?' . http_build_query($qBase + ['tab' => 'log'])) ?>" class="sim-seg-btn <?= $tab === 'log' ? 'active' : '' ?>"><i class="bi bi-clock-history"></i> Log Harian &amp; Audit</a>
+        <a href="<?= site_url('presensi/rekap?' . http_build_query($qBase + ['tab' => 'izin'])) ?>" class="sim-seg-btn <?= $tab === 'izin' ? 'active' : '' ?>"><i class="bi bi-envelope-check"></i> Validasi Izin</a>
       </div>
     </form>
   </div>

@@ -9,6 +9,11 @@ declare(strict_types=1);
  *   * * * * * /usr/local/bin/php /home/USER/public_html/cron_wa.php >/dev/null 2>&1
  */
 
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit("Forbidden: CLI only.\n");
+}
+
 require_once __DIR__ . '/app/Config/Paths.php';
 $paths  = new Config\Paths();
 $appDir = __DIR__;

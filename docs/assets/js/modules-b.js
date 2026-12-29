@@ -38,7 +38,9 @@
                 <label class="form-label">3. Kronologi Objektif</label>
                 <textarea id="lpKrono" rows="3" class="form-control" placeholder="Tuliskan waktu, lokasi, dan kronologi singkat..."></textarea>
               </div>
-              <button class="btn-sim btn-sim-rose btn-sim-lg w-100" onclick="SimDemo.submitLapor()"><i class="bi bi-send-fill"></i> Kirim Laporan ke Validasi</button>
+              ${db.role !== 'asesor'
+                ? '<button class="btn-sim btn-sim-rose btn-sim-lg w-100" onclick="SimDemo.submitLapor()"><i class="bi bi-send-fill"></i> Kirim Laporan ke Validasi</button>'
+                : '<div class="sim-banner-readonly mb-0"><i class="bi bi-eye"></i><span>Mode Asesor (Read-Only): Pengiriman laporan dinonaktifkan.</span></div>'}
             </div>
           </div>
         </div>

@@ -39,9 +39,6 @@ class PresensiService
         if ((int) date('N', strtotime($tanggal)) === 7) {
             return true; // Minggu
         }
-        if ((int) ($siswa['status_pkl'] ?? 0) === 1) {
-            return true;
-        }
         $rombel = $this->db->table('rombel')->where('id', (int) $siswa['id_rombel'])->get()->getRowArray();
         $tingkat = (string) ($rombel['tingkat'] ?? '');
 
@@ -55,7 +52,10 @@ class PresensiService
             $scopeRombel  = $h['id_rombel'] !== null ? (int) $h['id_rombel'] : null;
             $scopeTingkat = $h['tingkat'] !== null && $h['tingkat'] !== '' ? (string) $h['tingkat'] : null;
             if ($scopeRombel === null && $scopeTingkat === null) {
-                return true; // Libur seluruh sekolah
+                if (($h['tipe'] ?? '') !== 'pkl') {
+                    return true; // Libur seluruh sekolah
+                }
+                continue;
             }
             if ($scopeRombel !== null && $scopeRombel === (int) $siswa['id_rombel']) {
                 return true;
@@ -155,9 +155,9 @@ class PresensiService
             ];
         }
 
-        // Already scanned MASUK — check debounce (< 5 min)
-        $masukTs = strtotime($tanggal . ' ' . $existing['jam_masuk'] . ':00');
-        $diffMin = ($nowTs - $masukTs) / 60;
+        // Already scanned MASUK — check debounce (< 5 min) using full timestamp with seconds
+        $masukFull = ! empty($existing['updated_at']) ? strtotime((string) $existing['updated_at']) : strtotime($tanggal . ' ' . $existing['jam_masuk'] . ':00');
+        $diffMin   = ($nowTs - $masukFull) / 60;
         if ($diffMin < 5) {
             return [
                 'ok'      => false,
@@ -281,6 +281,9 @@ class PresensiService
         if (! $izin) {
             return ['ok' => false, 'code' => 404, 'message' => 'Pengajuan izin tidak ditemukan.'];
         }
+        if (($izin['status'] ?? '') !== 'pending') {
+            return ['ok' => false, 'code' => 409, 'message' => 'Pengajuan izin ini sudah diputuskan sebelumnya dan tidak dapat diubah ulang.'];
+        }
 
         $siswa = $this->db->table('siswa')->where('id', (int) $izin['id_siswa'])->get()->getRowArray();
         $user  = $this->db->table('users')->where('id', $validatorUserId)->get()->getRowArray();
@@ -310,7 +313,7 @@ class PresensiService
         $insertedDays = 0;
         if ($status === 'disetujui') {
             $start = strtotime((string) $izin['tanggal_mulai']);
-            $end   = strtotime((string) $izin['tanggal_selesai']);
+            $end   = min(strtotime((string) $izin['tanggal_selesai']), $start + (30 * 86400));
             for ($ts = $start; $ts <= $end; $ts += 86400) {
                 $d = date('Y-m-d', $ts);
                 if ($this->isHolidayOrPklForStudent($siswa, $d)) {

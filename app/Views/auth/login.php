@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= esc($pageTitle ?? 'Masuk Portal SSO — SMKN 1 Masbagik') ?></title>
+  <link rel="icon" type="image/png" href="<?= base_url('assets/img/logo-smkn1-masbagik.png') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/sim-theme.css') ?>">
@@ -68,38 +69,46 @@
       </div>
     </div>
 
+    <?php $showDemo = (ENVIRONMENT !== 'production') || filter_var(env('sim.demoMode', false), FILTER_VALIDATE_BOOLEAN); ?>
     <div class="col-lg-6">
       <div class="sim-card h-100 p-4 d-flex flex-column justify-content-between">
         <div>
-          <div class="d-flex align-items-center justify-content-between mb-3">
-            <span class="sim-badge sim-badge-indigo"><i class="bi bi-lightning-charge-fill"></i> Akun Demo Cepat (Password: Sim12345!)</span>
-          </div>
-          <p class="small text-muted mb-3">Klik salah satu tombol peran di bawah untuk mengisi kredensial demo secara otomatis:</p>
-
-          <div class="row g-2">
-            <?php
-            $demos = [
-                ['admin',      'Admin Operator',   'btn-soft-indigo',  'bi-shield-check'],
-                ['piket',      'Petugas Piket',    'btn-soft-emerald', 'bi-qr-code-scan'],
-                ['walikelas',  'Wali Kelas XI TKJ','btn-soft-indigo',  'bi-person-check'],
-                ['guruwali',   'Guru Wali Lintas', 'btn-soft-slate',   'bi-people'],
-                ['kesiswaan',  'Kesiswaan',        'btn-soft-amber',   'bi-clipboard-check'],
-                ['bk',         'Guru BK (Privat)', 'btn-soft-rose',    'bi-heart-pulse'],
-                ['kurikulum',  'Waka Kurikulum',   'btn-soft-indigo',  'bi-mortarboard'],
-                ['sarpras',    'Sarpras Bengkel',  'btn-soft-amber',   'bi-tools'],
-                ['perpus',     'Perpustakaan',     'btn-soft-emerald', 'bi-book'],
-                ['kepsek',     'Kepala Sekolah',   'btn-soft-indigo',  'bi-award'],
-                ['asesor',     'Asesor Read-Only', 'btn-soft-slate',   'bi-eye'],
-                ['guru_rpl',   'Guru Mapel RPL',   'btn-soft-emerald', 'bi-flag'],
-            ];
-            foreach ($demos as [$u, $label, $cls, $ico]): ?>
-              <div class="col-6">
-                <button type="button" class="btn-sim <?= $cls ?> btn-sim-sm w-100 justify-content-start" onclick="fillDemo('<?= $u ?>')">
-                  <i class="bi <?= $ico ?>"></i> <?= esc($label) ?>
-                </button>
-              </div>
-            <?php endforeach; ?>
-          </div>
+          <?php if ($showDemo): ?>
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <span class="sim-badge sim-badge-indigo"><i class="bi bi-lightning-charge-fill"></i> Akun Demo Cepat (Mode Demo Aktif)</span>
+            </div>
+            <p class="small text-muted mb-3">Klik salah satu tombol peran di bawah untuk masuk langsung pada lingkungan pengujian:</p>
+            <div class="row g-2">
+              <?php
+              $demos = [
+                  ['admin',      'Admin Operator',   'btn-soft-indigo',  'bi-shield-check'],
+                  ['piket',      'Petugas Piket',    'btn-soft-emerald', 'bi-qr-code-scan'],
+                  ['walikelas',  'Wali Kelas XI TKJ','btn-soft-indigo',  'bi-person-check'],
+                  ['guruwali',   'Guru Wali Lintas', 'btn-soft-slate',   'bi-people'],
+                  ['kesiswaan',  'Kesiswaan',        'btn-soft-amber',   'bi-clipboard-check'],
+                  ['bk',         'Guru BK (Privat)', 'btn-soft-rose',    'bi-heart-pulse'],
+                  ['kurikulum',  'Waka Kurikulum',   'btn-soft-indigo',  'bi-mortarboard'],
+                  ['sarpras',    'Sarpras Bengkel',  'btn-soft-amber',   'bi-tools'],
+                  ['perpus',     'Perpustakaan',     'btn-soft-emerald', 'bi-book'],
+                  ['kepsek',     'Kepala Sekolah',   'btn-soft-indigo',  'bi-award'],
+                  ['asesor',     'Asesor Read-Only', 'btn-soft-slate',   'bi-eye'],
+                  ['guru_rpl',   'Guru Mapel RPL',   'btn-soft-emerald', 'bi-flag'],
+              ];
+              foreach ($demos as [$u, $label, $cls, $ico]): ?>
+                <div class="col-6">
+                  <button type="button" class="btn-sim <?= $cls ?> btn-sim-sm w-100 justify-content-start" onclick="fillDemo('<?= $u ?>')">
+                    <i class="bi <?= $ico ?>"></i> <?= esc($label) ?>
+                  </button>
+                </div>
+              <?php endforeach; ?>
+            </div>
+          <?php else: ?>
+            <div class="d-flex align-items-center gap-2 mb-3">
+              <span class="sim-badge sim-badge-emerald"><i class="bi bi-shield-lock-fill"></i> Mode Produksi Aman</span>
+            </div>
+            <h3 class="fw-bold fs-6 mb-2">Portal Single Sign-On SMKN 1 Masbagik</h3>
+            <p class="small text-muted mb-3">Gunakan username dan kata sandi resmi yang diberikan Operator Sekolah. Jika lupa sandi atau membutuhkan akses peran tambahan, hubungi Administrator TI sekolah.</p>
+          <?php endif; ?>
         </div>
 
         <div class="mt-4 p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
@@ -111,6 +120,7 @@
   </div>
 </div>
 
+<?php if ($showDemo): ?>
 <script>
 function fillDemo(user) {
   document.getElementById('username').value = user;
@@ -118,5 +128,6 @@ function fillDemo(user) {
   document.getElementById('loginForm').submit();
 }
 </script>
+<?php endif; ?>
 </body>
 </html>

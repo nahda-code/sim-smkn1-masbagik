@@ -131,6 +131,9 @@ class BkService
         if (! $rep) {
             return ['ok' => false, 'code' => 404, 'message' => 'Laporan pelanggaran tidak ditemukan.'];
         }
+        if (($rep['status_validasi'] ?? '') !== 'pending') {
+            return ['ok' => false, 'code' => 409, 'message' => 'Laporan ini sudah divalidasi sebelumnya dan tidak dapat diubah ulang.'];
+        }
 
         $siswa = $this->db->table('siswa')->where('id', (int) $rep['id_siswa'])->get()->getRowArray();
         $user  = $this->db->table('users')->where('id', $validatorUserId)->get()->getRowArray();
@@ -150,9 +153,14 @@ class BkService
         $status = $decision === 'valid' ? 'valid' : 'ditolak';
         $now    = date('Y-m-d H:i:s');
 
+        $projectedTotal = $this->validViolationPoints((int) $rep['id_siswa'], (int) $rep['id_tahun_ajaran']) + ($status === 'valid' ? (int) $rep['poin_snapshot'] : 0);
+        $penanganan = $status === 'ditolak'
+            ? 'selesai'
+            : ($projectedTotal >= 50 ? 'menunggu_konseling' : 'dalam_pembinaan');
+
         $this->db->table('bk_pelanggaran')->where('id', $reportId)->update([
             'status_validasi'   => $status,
-            'status_penanganan' => $status === 'valid' ? 'dalam_pembinaan' : 'selesai',
+            'status_penanganan' => $penanganan,
         ]);
 
         $this->db->table('bk_log_validasi')->insert([

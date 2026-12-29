@@ -50,9 +50,10 @@ class SirkulasiService
     /**
      * Sirkulasi Double-Scan: Kartu Warga + daftar kode barcode barang/buku secara atomik.
      *
-     * @param list<string> $itemCodes
+     * @param list<string>      $itemCodes
+     * @param list<string>|null $allowedUnitTypes
      */
-    public function borrow(string $citizenCode, array $itemCodes, string $dueAt, int $officerUserId): array
+    public function borrow(string $citizenCode, array $itemCodes, string $dueAt, int $officerUserId, ?array $allowedUnitTypes = null): array
     {
         $citizen = $this->lookupCitizen($citizenCode);
         if (! $citizen) {
@@ -66,9 +67,16 @@ class SirkulasiService
 
         $items = [];
         foreach ($cleanCodes as $bc) {
-            $row = $this->db->table('aset_barang')->where('kode_barcode', $bc)->get()->getRowArray();
+            $row = $this->db->table('aset_barang b')
+                ->select('b.*, u.jenis AS jenis_unit')
+                ->join('aset_unit u', 'u.id = b.id_unit', 'left')
+                ->where('b.kode_barcode', $bc)
+                ->get()->getRowArray();
             if (! $row) {
                 return ['ok' => false, 'message' => "Barcode aset/buku {$bc} tidak ditemukan."];
+            }
+            if ($allowedUnitTypes !== null && ! in_array((string) ($row['jenis_unit'] ?? ''), $allowedUnitTypes, true)) {
+                return ['ok' => false, 'code' => 403, 'message' => "Anda tidak berwenang meminjamkan item {$bc} di luar unit Anda."];
             }
             if ((int) $row['stok_tersedia'] < 1) {
                 return ['ok' => false, 'message' => "Stok tersedia untuk {$row['nama_barang']} ({$bc}) sedang kosong."];
@@ -80,7 +88,7 @@ class SirkulasiService
         $now  = date('Y-m-d H:i:s');
         $kode = 'CIR-' . date('YmdHis') . '-' . random_int(10, 99);
 
-        $this->db->transStart();
+        $this->db->transBegin();
         $this->db->table('sirkulasi_peminjaman')->insert([
             'id_tahun_ajaran' => $taId,
             'kode_transaksi'  => $kode,
@@ -98,6 +106,16 @@ class SirkulasiService
         $pid = (int) $this->db->insertID();
 
         foreach ($items as $it) {
+            // Decrement atomik dengan penjaga stok_tersedia >= 1 (anti oversell paralel)
+            $this->db->table('aset_barang')
+                ->set('stok_tersedia', 'stok_tersedia - 1', false)
+                ->where('id', (int) $it['id'])
+                ->where('stok_tersedia >=', 1)
+                ->update();
+            if ($this->db->affectedRows() === 0) {
+                $this->db->transRollback();
+                return ['ok' => false, 'message' => "Stok tersedia untuk {$it['nama_barang']} ({$it['kode_barcode']}) baru saja habis."];
+            }
             $this->db->table('sirkulasi_detail')->insert([
                 'id_peminjaman'  => $pid,
                 'id_barang'      => (int) $it['id'],
@@ -106,11 +124,13 @@ class SirkulasiService
                 'qty'            => 1,
                 'status_kembali' => 'dipinjam',
             ]);
-            $this->db->table('aset_barang')->where('id', (int) $it['id'])->update([
-                'stok_tersedia' => max(0, (int) $it['stok_tersedia'] - 1),
-            ]);
         }
-        $this->db->transComplete();
+
+        if ($this->db->transStatus() === false) {
+            $this->db->transRollback();
+            return ['ok' => false, 'message' => 'Gagal menyimpan transaksi sirkulasi secara atomik.'];
+        }
+        $this->db->transCommit();
 
         return ['ok' => true, 'id' => $pid, 'kode_transaksi' => $kode, 'citizen' => $citizen, 'count' => count($items)];
     }

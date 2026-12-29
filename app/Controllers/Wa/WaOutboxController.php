@@ -32,10 +32,10 @@ class WaOutboxController extends BaseSimController
 
     public function cronEndpoint()
     {
-        $expected = (string) (env('sim.cronToken') ?: 'sim-smkn1-masbagik-cron-2026');
-        $given    = (string) ($this->request->getGet('token') ?? $this->request->getHeaderLine('X-CRON-TOKEN'));
-        if (! hash_equals($expected, $given)) {
-            return $this->response->setStatusCode(403)->setJSON(['ok' => false, 'message' => 'Token cron tidak valid.']);
+        $expected = trim((string) env('sim.cronToken', ''));
+        $given    = trim((string) ($this->request->getGet('token') ?? $this->request->getHeaderLine('X-CRON-TOKEN')));
+        if ($expected === '' || $given === '' || ! hash_equals($expected, $given)) {
+            return $this->response->setStatusCode(403)->setJSON(['ok' => false, 'message' => 'Token cron belum dikonfigurasi atau tidak valid.']);
         }
         $wa  = new WaQueueService($this->db);
         $res = $wa->processBatch(30);

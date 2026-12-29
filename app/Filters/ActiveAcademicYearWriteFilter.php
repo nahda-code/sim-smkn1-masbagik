@@ -19,7 +19,14 @@ class ActiveAcademicYearWriteFilter implements FilterInterface
             return null;
         }
 
-        $path = trim($request->getUri()->getPath(), '/');
+        $uri  = $request->getUri();
+        $path = method_exists($uri, 'getRoutePath') ? (string) $uri->getRoutePath() : (string) $uri->getPath();
+        $path = ltrim($path, '/');
+        if (str_starts_with($path, 'index.php/')) {
+            $path = substr($path, 10);
+        }
+        $path = trim($path, '/');
+
         if (
             in_array($path, ['login', 'logout', 'switch-ta', 'cron/wa'], true)
             || str_starts_with($path, 'presensi/izin-ortu')

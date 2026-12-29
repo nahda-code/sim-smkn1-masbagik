@@ -19,20 +19,31 @@ class ReadOnlyAsesorFilter implements FilterInterface
             return null;
         }
 
-        $path = trim($request->getUri()->getPath(), '/');
+        $path = $this->normalizedRoutePath($request);
         if (in_array($path, ['login', 'logout', 'switch-ta'], true)) {
             return null;
         }
 
         $auth = new AuthContext();
         $user = $auth->currentUser();
-        if ($user && ($user['role'] ?? '') === 'asesor') {
+        if ($user && in_array('asesor', $auth->effectiveRoles($user), true)) {
             return Services::response()
                 ->setStatusCode(403)
                 ->setBody('403 Forbidden — Akun Guest Asesor BAN-PDM bersifat 100% Read-Only.');
         }
 
         return null;
+    }
+
+    private function normalizedRoutePath(RequestInterface $request): string
+    {
+        $uri  = $request->getUri();
+        $path = method_exists($uri, 'getRoutePath') ? (string) $uri->getRoutePath() : (string) $uri->getPath();
+        $path = ltrim($path, '/');
+        if (str_starts_with($path, 'index.php/')) {
+            $path = substr($path, 10);
+        }
+        return trim($path, '/');
     }
 
     public function after(RequestInterface $request, ResponseInterface $response, $arguments = null)

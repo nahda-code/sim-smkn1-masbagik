@@ -61,7 +61,11 @@ class LaporController extends BaseSimController
         $fotoPath = null;
         $file     = $this->request->getFile('foto_bukti');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
-            $fotoPath = (new ProtectedUploadService())->store($file, 'lapor', ['jpg', 'jpeg', 'png', 'webp'], 4096);
+            try {
+                $fotoPath = (new ProtectedUploadService())->store($file, 'lapor', ['jpg', 'jpeg', 'png', 'webp'], 4096);
+            } catch (\RuntimeException $e) {
+                return redirect()->back()->withInput()->with('error', $e->getMessage());
+            }
         }
 
         $svc = new BkService($this->db);

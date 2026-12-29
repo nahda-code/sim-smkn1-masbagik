@@ -50,8 +50,10 @@ class CsvImporter
             }
         }
 
+        $activeTa = $this->db->table('tahun_ajaran')->where('is_active', 1)->get()->getRowArray();
+        $activeTaId = (int) ($activeTa['id'] ?? 1);
         $rombelMap = [];
-        foreach ($this->db->table('rombel')->get()->getResultArray() as $rb) {
+        foreach ($this->db->table('rombel')->where('id_tahun_ajaran', $activeTaId)->get()->getResultArray() as $rb) {
             $rombelMap[strtolower(trim((string) $rb['nama_rombel']))] = (int) $rb['id'];
         }
 
@@ -85,8 +87,12 @@ class CsvImporter
                     $errors[] = ['line' => $lineNo, 'reason' => "NIS {$nis} sudah terdaftar / duplikat."];
                     continue;
                 }
+                $rombelId = $rombelMap[strtolower($rb)] ?? null;
+                if ($rombelId === null) {
+                    $errors[] = ['line' => $lineNo, 'reason' => "Rombel '{$rb}' tidak ditemukan pada Tahun Ajaran aktif."];
+                    continue;
+                }
                 $seen[$key] = true;
-                $rombelId   = $rombelMap[strtolower($rb)] ?? (int) (array_values($rombelMap)[0] ?? 1);
 
                 $valid[] = [
                     'nis'       => $nis,

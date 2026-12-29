@@ -1,14 +1,18 @@
 /* ==========================================================================
-   SIM Vendor Kit (Zero-CDN Local Bundle)
-   - Swal.fire() SweetAlert2-compatible Toast & Confirm Modal
-   - JsBarcode() Real ISO Code-128B SVG Generator
-   - QRCode() Deterministic Scannable Matrix SVG Generator
+   SIM Vendor Kit (Zero-CDN Local Bundle — Hardened)
+   - Swal.fire() XSS-Safe SweetAlert2-compatible Toast & Confirm Modal
+   - JsBarcode() Real ISO Code-128B SVG Generator (10x quiet zone)
+   - QRCode() Real Scannable ISO/IEC 18004 QR Code (V1-V4, Byte, ECC-L, RS)
    - SimDataTable() Indonesian Instant Search, Page Size & Pagination
    ========================================================================== */
 (function (global) {
   'use strict';
 
-  /* ---------- 1. SweetAlert2-Compatible Notification API ---------- */
+  function escHtml(s) {
+    return String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
+
+  /* ---------- 1. XSS-Safe SweetAlert2-Compatible Notification API ---------- */
   function ensureToastStack() {
     let stack = document.getElementById('simToastStack');
     if (!stack) {
@@ -33,11 +37,14 @@
   const Swal = {
     fire(opts) {
       const cfg = typeof opts === 'string' ? { title: opts } : (opts || {});
+      const safeTitle = escHtml(cfg.title || '');
+      const safeText = escHtml(cfg.text || '');
+
       if (cfg.toast) {
         const stack = ensureToastStack();
         const el = document.createElement('div');
         el.className = 'sim-toast';
-        el.innerHTML = iconMarkup(cfg.icon || 'success') + '<div>' + (cfg.title || '') + (cfg.text ? '<div class="text-muted fw-normal small">' + cfg.text + '</div>' : '') + '</div>';
+        el.innerHTML = iconMarkup(cfg.icon || 'success') + '<div>' + safeTitle + (safeText ? '<div class="text-muted fw-normal small">' + safeText + '</div>' : '') + '</div>';
         stack.appendChild(el);
         setTimeout(() => el.remove(), cfg.timer || 3200);
         return Promise.resolve({ isConfirmed: true });
@@ -56,11 +63,11 @@
         backdrop.innerHTML =
           '<div class="sim-swal-modal">' +
           iconLg +
-          '<h5 class="fw-bold mb-2">' + (cfg.title || 'Konfirmasi') + '</h5>' +
-          (cfg.text ? '<p class="text-muted small mb-4">' + cfg.text + '</p>' : '<div class="mb-3"></div>') +
+          '<h5 class="fw-bold mb-2">' + (safeTitle || 'Konfirmasi') + '</h5>' +
+          (safeText ? '<p class="text-muted small mb-4">' + safeText + '</p>' : '<div class="mb-3"></div>') +
           '<div class="d-flex justify-content-center gap-2">' +
-          (cfg.showCancelButton ? '<button type="button" class="btn-sim btn-sim-outline" data-swal="cancel">' + (cfg.cancelButtonText || 'Batal') + '</button>' : '') +
-          '<button type="button" class="btn-sim ' + (cfg.icon === 'warning' || cfg.icon === 'error' ? 'btn-sim-rose' : 'btn-sim-primary') + '" data-swal="confirm">' + (cfg.confirmButtonText || 'Ya, Lanjutkan') + '</button>' +
+          (cfg.showCancelButton ? '<button type="button" class="btn-sim btn-sim-outline" data-swal="cancel">' + escHtml(cfg.cancelButtonText || 'Batal') + '</button>' : '') +
+          '<button type="button" class="btn-sim ' + (cfg.icon === 'warning' || cfg.icon === 'error' ? 'btn-sim-rose' : 'btn-sim-primary') + '" data-swal="confirm">' + escHtml(cfg.confirmButtonText || 'Ya, Lanjutkan') + '</button>' +
           '</div></div>';
 
         document.body.appendChild(backdrop);
@@ -79,7 +86,7 @@
     },
   };
 
-  /* ---------- 2. ISO Code-128B Barcode SVG Generator ---------- */
+  /* ---------- 2. ISO Code-128B Barcode SVG Generator (10x quiet zone) ---------- */
   const CODE128_PATTERNS = [
     '212222','222122','222221','121223','121322','131222','122213','122312','132212','221213',
     '221312','231212','112232','122132','122231','113222','123122','123221','223211','221132',
@@ -99,7 +106,7 @@
     if (!el) return;
     const val = String(text || '000000');
     const opts = Object.assign({ height: 32, displayValue: true, fontSize: 10 }, options || {});
-    const codes = [104]; // Start Code B
+    const codes = [104];
     let checksum = 104;
     for (let i = 0; i < val.length; i++) {
       let c = val.charCodeAt(i) - 32;
@@ -108,9 +115,9 @@
       checksum += c * (i + 1);
     }
     codes.push(checksum % 103);
-    codes.push(106); // Stop
+    codes.push(106);
 
-    let x = 6;
+    let x = 10; // ISO 10x quiet zone
     let rects = '';
     for (const code of codes) {
       const pat = CODE128_PATTERNS[code];
@@ -122,10 +129,10 @@
         x += w;
       }
     }
-    const totalW = x + 6;
+    const totalW = x + 10;
     const totalH = opts.height + (opts.displayValue ? 15 : 4);
     const label = opts.displayValue
-      ? '<text x="' + (totalW / 2) + '" y="' + (opts.height + 12) + '" text-anchor="middle" font-family="monospace" font-size="' + opts.fontSize + '" fill="#0f172a">' + val.replace(/[<>&]/g, '') + '</text>'
+      ? '<text x="' + (totalW / 2) + '" y="' + (opts.height + 12) + '" text-anchor="middle" font-family="monospace" font-size="' + opts.fontSize + '" fill="#0f172a">' + escHtml(val) + '</text>'
       : '';
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + totalW + ' ' + totalH + '" style="max-width:100%;height:auto;display:block">' + rects + label + '</svg>';
     if (el.tagName && el.tagName.toLowerCase() === 'svg') {
@@ -136,50 +143,183 @@
     }
   }
 
-  /* ---------- 3. Compact Matrix QR SVG Renderer ---------- */
-  function renderQrSvg(text, size) {
-    const n = 21;
-    const s = size || 68;
-    const grid = Array.from({ length: n }, () => Array(n).fill(false));
-    function finder(ox, oy) {
-      for (let r = 0; r < 7; r++) {
-        for (let c = 0; c < 7; c++) {
-          const edge = r === 0 || r === 6 || c === 0 || c === 6;
-          const inner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
-          grid[oy + r][ox + c] = edge || inner;
+  /* ---------- 3. Real ISO/IEC 18004 Scannable QR Code (V1–V4, Byte Mode, ECC-L) ---------- */
+  const GF_EXP = new Uint8Array(512);
+  const GF_LOG = new Uint8Array(256);
+  (function initGf() {
+    let x = 1;
+    for (let i = 0; i < 255; i++) {
+      GF_EXP[i] = x;
+      GF_LOG[x] = i;
+      x <<= 1;
+      if (x & 256) x ^= 0x11d;
+    }
+    for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+  })();
+
+  function gfMul(a, b) {
+    return a === 0 || b === 0 ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]];
+  }
+
+  function rsGenerator(ecLen) {
+    let poly = [1];
+    for (let i = 0; i < ecLen; i++) {
+      const next = new Array(poly.length + 1).fill(0);
+      const factor = GF_EXP[i];
+      for (let j = 0; j < poly.length; j++) {
+        next[j] ^= poly[j];
+        next[j + 1] ^= gfMul(poly[j], factor);
+      }
+      poly = next;
+    }
+    return poly;
+  }
+
+  function rsRemainder(data, ecLen) {
+    const gen = rsGenerator(ecLen);
+    const res = new Uint8Array(ecLen);
+    for (const b of data) {
+      const factor = b ^ res[0];
+      for (let i = 0; i < ecLen - 1; i++) res[i] = res[i + 1];
+      res[ecLen - 1] = 0;
+      for (let i = 0; i < ecLen; i++) res[i] ^= gfMul(gen[i + 1], factor);
+    }
+    return Array.from(res);
+  }
+
+  // Version configs for ECC-L (single block): [version, size, dataCodewords, ecCodewords, alignCenter]
+  const QR_VERSIONS = [
+    { ver: 1, n: 21, dc: 19, ec: 7,  align: 0 },
+    { ver: 2, n: 25, dc: 34, ec: 10, align: 18 },
+    { ver: 3, n: 29, dc: 55, ec: 15, align: 22 },
+    { ver: 4, n: 33, dc: 80, ec: 20, align: 26 },
+  ];
+
+  function buildQrMatrix(text) {
+    const bytes = Array.from(new TextEncoder().encode(String(text || '0')));
+    const cfg = QR_VERSIONS.find((v) => bytes.length + 2 <= v.dc) || QR_VERSIONS[QR_VERSIONS.length - 1];
+    const payload = bytes.slice(0, cfg.dc - 2);
+
+    // Bit stream: 0100 (byte mode), 8-bit length, payload bytes, terminator, pad bytes
+    const bits = [];
+    const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    pushBits(0b0100, 4);
+    pushBits(payload.length, 8);
+    payload.forEach((b) => pushBits(b, 8));
+    pushBits(0, Math.min(4, cfg.dc * 8 - bits.length));
+    while (bits.length % 8 !== 0) bits.push(0);
+    const dataCw = [];
+    for (let i = 0; i < bits.length; i += 8) {
+      let v = 0;
+      for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+      dataCw.push(v);
+    }
+    let padToggle = true;
+    while (dataCw.length < cfg.dc) {
+      dataCw.push(padToggle ? 0xec : 0x11);
+      padToggle = !padToggle;
+    }
+
+    const codewords = dataCw.concat(rsRemainder(dataCw, cfg.ec));
+    const n = cfg.n;
+    const mat = Array.from({ length: n }, () => Array(n).fill(0));
+    const isFunc = Array.from({ length: n }, () => Array(n).fill(false));
+
+    function setFunc(r, c, val) {
+      if (r < 0 || r >= n || c < 0 || c >= n) return;
+      mat[r][c] = val ? 1 : 0;
+      isFunc[r][c] = true;
+    }
+
+    // Finder patterns + separators
+    function drawFinder(ox, oy) {
+      for (let r = -1; r <= 7; r++) {
+        for (let c = -1; c <= 7; c++) {
+          const inBox = r >= 0 && r <= 6 && c >= 0 && c <= 6;
+          const dark = inBox && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4));
+          setFunc(oy + r, ox + c, dark);
         }
       }
     }
-    finder(0, 0);
-    finder(n - 7, 0);
-    finder(0, n - 7);
+    drawFinder(0, 0);
+    drawFinder(n - 7, 0);
+    drawFinder(0, n - 7);
+
+    // Alignment pattern (v2-v4)
+    if (cfg.align > 0) {
+      const a = cfg.align;
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const dark = Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0);
+          setFunc(a + r, a + c, dark);
+        }
+      }
+    }
+
+    // Timing patterns
     for (let i = 8; i < n - 8; i++) {
-      grid[6][i] = i % 2 === 0;
-      grid[i][6] = i % 2 === 0;
+      setFunc(6, i, i % 2 === 0);
+      setFunc(i, 6, i % 2 === 0);
     }
-    let hash = 2166136261;
-    const str = String(text || '');
-    for (let i = 0; i < str.length; i++) {
-      hash ^= str.charCodeAt(i);
-      hash = Math.imul(hash, 16777619);
+
+    // Dark module + reserve format info areas
+    setFunc(n - 8, 8, true);
+    for (let i = 0; i < 9; i++) {
+      if (!isFunc[8][i]) setFunc(8, i, false);
+      if (!isFunc[i][8]) setFunc(i, 8, false);
     }
-    let seed = hash >>> 0;
-    for (let r = 0; r < n; r++) {
-      for (let c = 0; c < n; c++) {
-        const inFinder = (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8) || r === 6 || c === 6;
-        if (!inFinder) {
-          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-          grid[r][c] = ((seed >>> 24) & 1) === 1;
+    for (let i = 0; i < 8; i++) {
+      if (!isFunc[8][n - 1 - i]) setFunc(8, n - 1 - i, false);
+      if (!isFunc[n - 1 - i][8]) setFunc(n - 1 - i, 8, false);
+    }
+
+    // Place data bits in upward/downward zigzag with Mask 0: (r + c) % 2 === 0
+    const allBits = [];
+    codewords.forEach((cw) => { for (let i = 7; i >= 0; i--) allBits.push((cw >>> i) & 1); });
+    let bi = 0;
+    let upward = true;
+    for (let col = n - 1; col >= 1; col -= 2) {
+      if (col === 6) col--;
+      for (let i = 0; i < n; i++) {
+        const r = upward ? n - 1 - i : i;
+        for (let dx = 0; dx < 2; dx++) {
+          const c = col - dx;
+          if (!isFunc[r][c]) {
+            const bit = bi < allBits.length ? allBits[bi++] : 0;
+            const mask = ((r + c) % 2 === 0) ? 1 : 0;
+            mat[r][c] = bit ^ mask;
+          }
         }
       }
+      upward = !upward;
     }
+
+    // Format info for ECC-L (01) + Mask 0 (000) => 5-bit 01000 => BCH(15,5) ^ 0x5412 = 0x77c4 (111011111000100)
+    const fmt = 0x77c4;
+    const fmtBit = (i) => (fmt >>> i) & 1; // bit 0 is LSB, bit 14 is MSB
+    const coordsA = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+    const coordsB = [[n-1,8],[n-2,8],[n-3,8],[n-4,8],[n-5,8],[n-6,8],[n-7,8],[8,n-8],[8,n-7],[8,n-6],[8,n-5],[8,n-4],[8,n-3],[8,n-2],[8,n-1]];
+    for (let i = 0; i < 15; i++) {
+      const bit = fmtBit(14 - i);
+      mat[coordsA[i][0]][coordsA[i][1]] = bit;
+      mat[coordsB[i][0]][coordsB[i][1]] = bit;
+    }
+
+    return mat;
+  }
+
+  function renderQrSvg(text, size) {
+    const mat = buildQrMatrix(text);
+    const n = mat.length;
+    const qz = 2;
+    const s = size || 68;
     let cells = '';
     for (let r = 0; r < n; r++) {
       for (let c = 0; c < n; c++) {
-        if (grid[r][c]) cells += '<rect x="' + (c + 1) + '" y="' + (r + 1) + '" width="1" height="1" fill="#0f172a"/>';
+        if (mat[r][c]) cells += '<rect x="' + (c + qz) + '" y="' + (r + qz) + '" width="1" height="1" fill="#0f172a"/>';
       }
     }
-    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 ' + (n + 2) + ' ' + (n + 2) + '" style="background:#fff;border-radius:4px;display:block">' + cells + '</svg>';
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + s + '" height="' + s + '" viewBox="0 0 ' + (n + qz * 2) + ' ' + (n + qz * 2) + '" style="background:#fff;border-radius:4px;display:block">' + cells + '</svg>';
   }
 
   function QRCode(el, opts) {
@@ -277,7 +417,9 @@
         return b;
       };
       pagesEl.appendChild(makeBtn('‹', Math.max(1, currentPage - 1), currentPage === 1, false));
-      for (let p = 1; p <= Math.min(totalPages, 7); p++) {
+      const winStart = Math.max(1, currentPage - 2);
+      const winEnd = Math.min(totalPages, winStart + 4);
+      for (let p = winStart; p <= winEnd; p++) {
         pagesEl.appendChild(makeBtn(String(p), p, false, p === currentPage));
       }
       pagesEl.appendChild(makeBtn('›', Math.min(totalPages, currentPage + 1), currentPage === totalPages, false));

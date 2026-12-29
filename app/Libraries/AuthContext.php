@@ -55,6 +55,9 @@ class AuthContext
         }
 
         unset($user['password_hash']);
+        if (ENVIRONMENT !== 'testing' && PHP_SAPI !== 'cli') {
+            session()->regenerate(true);
+        }
         $this->storeSet('sim_user', $user);
 
         $activeTa = $this->db->table('tahun_ajaran')->where('is_active', 1)->get()->getRowArray();
