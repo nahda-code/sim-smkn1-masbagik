@@ -17,3 +17,6 @@ writable/.installed
 *.log
 .DS_Store
 Thumbs.db
+
+writable/debugbar/*
+!writable/debugbar/index.html

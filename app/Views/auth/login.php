@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><?= esc($pageTitle ?? 'Masuk Portal SSO — SMKN 1 Masbagik') ?></title>
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>">
-  <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/sim-theme.css') ?>">
 </head>
 <body style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at top right,#eef2ff 0%,#f8fafc 52%,#ecfdf5 100%)">

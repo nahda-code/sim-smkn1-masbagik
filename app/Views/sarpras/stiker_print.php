@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Cetak Stiker Barcode Aset &amp; Buku — SMKN 1 Masbagik</title>
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>">
-  <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/sim-theme.css') ?>">
   <style>
     .stiker-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(62mm, 1fr)); gap: 5mm; }

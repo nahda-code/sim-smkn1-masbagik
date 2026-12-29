@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Cetak Kartu Warga CR80 — SMKN 1 Masbagik</title>
   <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap/css/bootstrap.min.css') ?>">
-  <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/bootstrap-icons.min.css') ?>">
+  <link rel="stylesheet" href="<?= base_url('assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css') ?>">
   <link rel="stylesheet" href="<?= base_url('assets/css/sim-theme.css') ?>">
   <style>
     @page { size: A4; margin: 10mm; }
