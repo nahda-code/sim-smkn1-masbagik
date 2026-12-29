@@ -1,0 +1,894 @@
+/* ==========================================================================
+   SIM Terpadu & Muara SPMI — SMKN 1 Masbagik
+   Clean SaaS Design System (CodexRUI-inspired) + Sweet Button Hierarchy
+   ========================================================================== */
+
+:root {
+  --sim-bg: #f8fafc;
+  --sim-surface: #ffffff;
+  --sim-surface-soft: #f1f5f9;
+  --sim-border: #e2e8f0;
+  --sim-border-strong: #cbd5e1;
+  --sim-text: #0f172a;
+  --sim-text-muted: #64748b;
+  --sim-text-subtle: #94a3b8;
+
+  --sim-indigo: #4f46e5;
+  --sim-indigo-dark: #4338ca;
+  --sim-indigo-soft: #eef2ff;
+  --sim-indigo-border: #c7d2fe;
+
+  --sim-emerald: #10b981;
+  --sim-emerald-dark: #059669;
+  --sim-emerald-soft: #ecfdf5;
+  --sim-emerald-border: #a7f3d0;
+
+  --sim-amber: #f59e0b;
+  --sim-amber-dark: #b45309;
+  --sim-amber-soft: #fffbeb;
+  --sim-amber-border: #fde68a;
+
+  --sim-rose: #f43f5e;
+  --sim-rose-dark: #be123c;
+  --sim-rose-soft: #fff1f2;
+  --sim-rose-border: #fecdd3;
+
+  --sim-slate: #475569;
+  --sim-slate-soft: #f1f5f9;
+  --sim-slate-border: #cbd5e1;
+
+  --sim-sidebar-w: 268px;
+  --sim-sidebar-mini-w: 76px;
+  --sim-topbar-h: 66px;
+  --sim-radius-card: 16px;
+  --sim-radius-btn: 10px;
+  --sim-radius-input: 10px;
+  --sim-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --sim-shadow-md: 0 10px 25px -8px rgba(15, 23, 42, 0.09), 0 4px 10px -4px rgba(15, 23, 42, 0.04);
+  --sim-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --sim-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--sim-bg);
+  color: var(--sim-text);
+  font-family: var(--sim-font);
+  font-size: 14.5px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+}
+
+.font-mono-code {
+  font-family: var(--sim-mono);
+  font-size: 0.82rem;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Shell Layout: Sidebar + Topbar + Content ---------- */
+.sim-shell {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sim-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  width: var(--sim-sidebar-w);
+  background: var(--sim-surface);
+  border-right: 1px solid var(--sim-border);
+  display: flex;
+  flex-direction: column;
+  z-index: 1040;
+  transition: width 0.22s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sim-sidebar-brand {
+  height: var(--sim-topbar-h);
+  padding: 0 18px;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  border-bottom: 1px solid var(--sim-border);
+  flex-shrink: 0;
+}
+
+.sim-brand-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  object-fit: contain;
+  background: var(--sim-indigo-soft);
+  padding: 3px;
+  border: 1px solid var(--sim-indigo-border);
+  flex-shrink: 0;
+}
+
+.sim-brand-text {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sim-brand-title {
+  font-size: 0.92rem;
+  font-weight: 800;
+  color: var(--sim-text);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.sim-brand-sub {
+  font-size: 0.72rem;
+  color: var(--sim-text-muted);
+  font-weight: 500;
+}
+
+.sim-sidebar-nav {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 12px 24px;
+}
+
+.sim-nav-section {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sim-text-subtle);
+  padding: 14px 12px 6px;
+}
+
+.sim-nav-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  color: var(--sim-slate);
+  font-weight: 500;
+  font-size: 0.87rem;
+  text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.18s ease;
+  white-space: nowrap;
+}
+
+.sim-nav-link i {
+  font-size: 1.05rem;
+  width: 20px;
+  text-align: center;
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.sim-nav-link:hover {
+  background: var(--sim-surface-soft);
+  color: var(--sim-indigo);
+  transform: translateX(4px);
+}
+
+.sim-nav-link.active {
+  background: var(--sim-indigo-soft);
+  color: var(--sim-indigo);
+  font-weight: 700;
+}
+
+.sim-nav-link.active::before {
+  content: '';
+  position: absolute;
+  left: -12px;
+  top: 7px;
+  bottom: 7px;
+  width: 3.5px;
+  border-radius: 0 4px 4px 0;
+  background: var(--sim-indigo);
+}
+
+.sim-nav-pill {
+  margin-left: auto;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.sim-sidebar-footer {
+  padding: 12px;
+  border-top: 1px solid var(--sim-border);
+  background: #fbfdff;
+}
+
+/* Collapsed desktop sidebar */
+body.sim-sidebar-collapsed .sim-sidebar {
+  width: var(--sim-sidebar-mini-w);
+}
+body.sim-sidebar-collapsed .sim-brand-text,
+body.sim-sidebar-collapsed .sim-nav-section,
+body.sim-sidebar-collapsed .sim-nav-link span,
+body.sim-sidebar-collapsed .sim-nav-pill,
+body.sim-sidebar-collapsed .sim-sidebar-footer .sim-hide-mini {
+  display: none;
+}
+body.sim-sidebar-collapsed .sim-nav-link {
+  justify-content: center;
+  padding: 10px;
+}
+body.sim-sidebar-collapsed .sim-main {
+  margin-left: var(--sim-sidebar-mini-w);
+}
+
+.sim-main {
+  flex: 1;
+  min-width: 0;
+  margin-left: var(--sim-sidebar-w);
+  display: flex;
+  flex-direction: column;
+  transition: margin-left 0.22s ease;
+}
+
+.sim-topbar {
+  position: sticky;
+  top: 0;
+  height: var(--sim-topbar-h);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--sim-border);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  z-index: 1020;
+}
+
+.sim-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.sim-page-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+  color: var(--sim-text);
+  margin: 0;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sim-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.sim-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 11px 5px 6px;
+  border-radius: 999px;
+  background: var(--sim-bg);
+  border: 1px solid var(--sim-border);
+}
+
+.sim-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--sim-indigo), #6366f1);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.sim-content {
+  padding: 24px;
+  flex: 1;
+  animation: simFadeSlide 0.26s ease-out;
+}
+
+@keyframes simFadeSlide {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sim-content { animation: none; }
+}
+
+.sim-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(3px);
+  z-index: 1035;
+}
+
+@media (max-width: 991.98px) {
+  .sim-sidebar {
+    transform: translateX(-100%);
+    width: var(--sim-sidebar-w) !important;
+  }
+  body.sim-drawer-open .sim-sidebar {
+    transform: translateX(0);
+  }
+  body.sim-drawer-open .sim-backdrop {
+    display: block;
+  }
+  .sim-main {
+    margin-left: 0 !important;
+  }
+  .sim-topbar {
+    padding: 0 14px;
+  }
+  .sim-content {
+    padding: 16px 14px 28px;
+  }
+}
+
+/* ---------- Cards, KPIs & Module Quick Cards ---------- */
+.sim-card {
+  background: var(--sim-surface);
+  border: 1px solid var(--sim-border);
+  border-radius: var(--sim-radius-card);
+  box-shadow: var(--sim-shadow-sm);
+}
+
+.sim-card-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--sim-border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sim-card-title {
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--sim-text);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sim-card-body {
+  padding: 20px;
+}
+
+.sim-kpi-card {
+  background: var(--sim-surface);
+  border: 1px solid var(--sim-border);
+  border-radius: var(--sim-radius-card);
+  padding: 18px 20px;
+  box-shadow: var(--sim-shadow-sm);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.sim-kpi-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--sim-shadow-md);
+  border-color: var(--sim-border-strong);
+}
+
+.sim-kpi-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  flex-shrink: 0;
+  transition: transform 0.22s ease;
+}
+
+.sim-kpi-card:hover .sim-kpi-icon,
+.sim-module-card:hover .sim-kpi-icon {
+  transform: scale(1.08);
+}
+
+.sim-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--sim-text-muted);
+  margin-bottom: 4px;
+}
+
+.sim-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--sim-text);
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+
+.sim-kpi-sub {
+  font-size: 0.76rem;
+  color: var(--sim-text-muted);
+  margin-top: 4px;
+}
+
+.sim-module-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 15px;
+  background: var(--sim-surface);
+  border: 1px solid var(--sim-border);
+  border-radius: var(--sim-radius-card);
+  padding: 18px 20px;
+  text-decoration: none;
+  color: inherit;
+  box-shadow: var(--sim-shadow-sm);
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.sim-module-card:hover {
+  transform: translateY(-5px);
+  box-shadow: var(--sim-shadow-md);
+  border-color: var(--sim-indigo-border);
+  color: inherit;
+}
+
+/* Icon color wells */
+.sim-well-indigo  { background: var(--sim-indigo-soft);  color: var(--sim-indigo); }
+.sim-well-emerald { background: var(--sim-emerald-soft); color: var(--sim-emerald-dark); }
+.sim-well-amber   { background: var(--sim-amber-soft);   color: var(--sim-amber-dark); }
+.sim-well-rose    { background: var(--sim-rose-soft);    color: var(--sim-rose-dark); }
+.sim-well-slate   { background: var(--sim-slate-soft);   color: var(--sim-slate); }
+
+/* ---------- Sweet Button Hierarchy (Rapi, Clean & Manis) ---------- */
+.btn-sim {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 15px;
+  font-size: 0.845rem;
+  font-weight: 600;
+  line-height: 1.25;
+  border-radius: var(--sim-radius-btn);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-sim:active {
+  transform: scale(0.975);
+}
+
+.btn-sim-sm {
+  padding: 6px 11px;
+  font-size: 0.79rem;
+  border-radius: 8px;
+  gap: 5px;
+}
+
+.btn-sim-lg {
+  padding: 11px 20px;
+  font-size: 0.92rem;
+  border-radius: 12px;
+}
+
+/* Primary Solid CTAs */
+.btn-sim-primary {
+  background: linear-gradient(180deg, #564ef0 0%, #4f46e5 100%);
+  color: #ffffff;
+  border-color: #4f46e5;
+  box-shadow: 0 3px 10px -2px rgba(79, 70, 229, 0.36);
+}
+.btn-sim-primary:hover {
+  background: linear-gradient(180deg, #4f46e5 0%, #4338ca 100%);
+  color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 7px 16px -4px rgba(79, 70, 229, 0.45);
+}
+
+.btn-sim-emerald {
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  border-color: #059669;
+  box-shadow: 0 3px 10px -2px rgba(16, 185, 129, 0.34);
+}
+.btn-sim-emerald:hover {
+  background: #047857;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.btn-sim-rose {
+  background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
+  border-color: #e11d48;
+  box-shadow: 0 3px 10px -2px rgba(244, 63, 94, 0.34);
+}
+.btn-sim-rose:hover {
+  background: #be123c;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+/* Soft Tinted Sweet Buttons */
+.btn-soft-indigo {
+  background: var(--sim-indigo-soft);
+  color: var(--sim-indigo);
+  border-color: transparent;
+}
+.btn-soft-indigo:hover {
+  background: #e0e7ff;
+  border-color: var(--sim-indigo-border);
+  color: var(--sim-indigo-dark);
+  transform: translateY(-1px);
+}
+
+.btn-soft-emerald {
+  background: var(--sim-emerald-soft);
+  color: var(--sim-emerald-dark);
+  border-color: transparent;
+}
+.btn-soft-emerald:hover {
+  background: #d1fae5;
+  border-color: var(--sim-emerald-border);
+  color: #047857;
+  transform: translateY(-1px);
+}
+
+.btn-soft-amber {
+  background: var(--sim-amber-soft);
+  color: var(--sim-amber-dark);
+  border-color: transparent;
+}
+.btn-soft-amber:hover {
+  background: #fef3c7;
+  border-color: var(--sim-amber-border);
+  color: #92400e;
+  transform: translateY(-1px);
+}
+
+.btn-soft-rose {
+  background: var(--sim-rose-soft);
+  color: var(--sim-rose-dark);
+  border-color: transparent;
+}
+.btn-soft-rose:hover {
+  background: #ffe4e6;
+  border-color: var(--sim-rose-border);
+  color: #9f1239;
+  transform: translateY(-1px);
+}
+
+.btn-soft-slate {
+  background: var(--sim-slate-soft);
+  color: var(--sim-slate);
+  border-color: transparent;
+}
+.btn-soft-slate:hover {
+  background: #e2e8f0;
+  border-color: var(--sim-slate-border);
+  color: #1e293b;
+  transform: translateY(-1px);
+}
+
+/* Outline Neutral Utility */
+.btn-sim-outline {
+  background: var(--sim-surface);
+  color: #334155;
+  border-color: var(--sim-border-strong);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+}
+.btn-sim-outline:hover {
+  background: var(--sim-bg);
+  border-color: #94a3b8;
+  color: var(--sim-text);
+  transform: translateY(-1px);
+}
+
+/* Compact Table Icon Action Group */
+.btn-icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.btn-icon-sm {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.9rem;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.btn-icon-sm:hover {
+  transform: translateY(-1px);
+}
+
+/* Segmented Pill Tabs */
+.sim-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  background: var(--sim-surface-soft);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--sim-border);
+}
+
+.sim-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 9px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--sim-slate);
+  background: transparent;
+  border: none;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.sim-seg-btn:hover {
+  color: var(--sim-text);
+}
+
+.sim-seg-btn.active {
+  background: var(--sim-surface);
+  color: var(--sim-indigo);
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+}
+
+/* Action Toolbar Bar */
+.sim-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sim-btn-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------- Semantic Badges ---------- */
+.sim-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3.5px 10px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+.sim-badge-indigo  { background: var(--sim-indigo-soft);  color: var(--sim-indigo); border: 1px solid var(--sim-indigo-border); }
+.sim-badge-emerald { background: var(--sim-emerald-soft); color: var(--sim-emerald-dark); border: 1px solid var(--sim-emerald-border); }
+.sim-badge-amber   { background: var(--sim-amber-soft);   color: var(--sim-amber-dark); border: 1px solid var(--sim-amber-border); }
+.sim-badge-rose    { background: var(--sim-rose-soft);    color: var(--sim-rose-dark); border: 1px solid var(--sim-rose-border); }
+.sim-badge-slate   { background: var(--sim-slate-soft);   color: var(--sim-slate); border: 1px solid var(--sim-slate-border); }
+
+/* ---------- Clean Tables & DataTables Bar ---------- */
+.sim-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.sim-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.855rem;
+}
+
+.sim-table thead th {
+  background: #f8fafc;
+  color: #475569;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--sim-border);
+  white-space: nowrap;
+}
+
+.sim-table tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+  color: var(--sim-text);
+}
+
+.sim-table tbody tr:hover td {
+  background: #fafcff;
+}
+
+.sim-dt-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--sim-border);
+  background: #fcfdff;
+}
+
+.sim-dt-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--sim-border);
+  font-size: 0.8rem;
+  color: var(--sim-text-muted);
+}
+
+/* ---------- Forms & Inputs ---------- */
+.form-control, .form-select {
+  border-radius: var(--sim-radius-input);
+  border-color: var(--sim-border-strong);
+  font-size: 0.875rem;
+  padding: 8px 12px;
+  color: var(--sim-text);
+}
+
+.form-control:focus, .form-select:focus {
+  border-color: var(--sim-indigo);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+}
+
+.form-label {
+  font-size: 0.81rem;
+  font-weight: 600;
+  color: #334155;
+  margin-bottom: 5px;
+}
+
+/* ---------- Archive / Read-Only Banners ---------- */
+.sim-banner-readonly {
+  background: linear-gradient(90deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid var(--sim-amber-border);
+  color: #92400e;
+  border-radius: 12px;
+  padding: 10px 16px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+/* ---------- SweetAlert2 Local Toast & Modal Overlay ---------- */
+.sim-toast-stack {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 2050;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 360px;
+}
+
+.sim-toast {
+  background: #ffffff;
+  border: 1px solid var(--sim-border);
+  border-radius: 14px;
+  padding: 12px 16px;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.18);
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  animation: simFadeSlide 0.2s ease-out;
+}
+
+.sim-swal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  z-index: 2060;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.sim-swal-modal {
+  background: #ffffff;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 420px;
+  padding: 26px 24px 22px;
+  text-align: center;
+  box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.24);
+  animation: simFadeSlide 0.2s ease-out;
+}
+
+/* ---------- Mobile-First Gateways (/lapor & /presensi/izin-ortu) ---------- */
+.sim-mobile-shell {
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 18px 14px 42px;
+}
+
+/* ---------- CR80 Citizen Card Preview & Print (85.6mm x 53.98mm) ---------- */
+.cr80-card {
+  width: 85.6mm;
+  height: 53.98mm;
+  border-radius: 3.5mm;
+  background: #ffffff;
+  border: 0.35mm solid #cbd5e1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  page-break-inside: avoid;
+}
+
+.cr80-header {
+  padding: 2.2mm 3.5mm;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2mm;
+}
+.cr80-header.cr80-siswa { background: linear-gradient(135deg, #4338ca, #4f46e5); }
+.cr80-header.cr80-guru  { background: linear-gradient(135deg, #047857, #10b981); }
+.cr80-header.cr80-staf  { background: linear-gradient(135deg, #334155, #475569); }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #ffffff !important; }
+  .cr80-card { box-shadow: none !important; }
+}

@@ -1,0 +1,31 @@
+# ==============================================================================
+# KasirLokal — Root .htaccess Aman untuk XAMPP Subfolder & Shared Hosting cPanel
+# ==============================================================================
+
+Options -Indexes
+
+# Blokir akses langsung ke file sensitif dan file bertitik (.env, .git, composer.*)
+<FilesMatch "(^\.|^composer\.(json|lock)$|^spark$|^preload\.php$|^phpunit\.xml$|^README\.md$)">
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+    <IfModule !mod_authz_core.c>
+        Order allow,deny
+        Deny from all
+    </IfModule>
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    Options +FollowSymlinks
+    RewriteEngine On
+
+    # Blokir eksplisit akses langsung ke .env, file bertitik, serta direktori internal
+    RewriteRule ^(\.env|\.git|\.devcontainer|\.htaccess|composer\.json|composer\.lock|spark|preload\.php) - [F,L,NC]
+    RewriteRule ^(app|system|writable|vendor|database|tests|docs)(/|$) - [F,L,NC]
+
+    # Teruskan semua request lain secara transparan ke folder public/
+    RewriteCond %{REQUEST_URI} !/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+ServerSignature Off
