@@ -53,4 +53,14 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     // Cetak Kartu Warga CR80
     $routes->get('kartu', 'Kartu\KartuController::index', ['filter' => 'role:admin,piket']);
     $routes->get('kartu/print', 'Kartu\KartuController::printCards', ['filter' => 'role:admin,piket']);
+
+    // E-Presensi
+    $routes->get('presensi/scan', 'Presensi\PresensiController::scan', ['filter' => 'role:admin,piket']);
+    $routes->post('presensi/scan/process', 'Presensi\PresensiController::processScan', ['filter' => 'role:admin,piket']);
+    $routes->post('presensi/close-alfa', 'Presensi\PresensiController::closeAlfa', ['filter' => 'role:admin,piket']);
+    $routes->get('presensi/rekap', 'Presensi\PresensiController::rekap', ['filter' => 'role:admin,piket,wali_kelas,guru_wali,kesiswaan,bk,kepsek,tpmps']);
+    $routes->post('presensi/izin/validate/(:num)', 'Presensi\PresensiController::validateIzin/$1', ['filter' => 'role:admin,wali_kelas,kesiswaan']);
+    $routes->post('presensi/koreksi', 'Presensi\PresensiController::manualCorrection', ['filter' => 'role:admin,piket,wali_kelas']);
+    $routes->get('presensi/pengaturan', 'Presensi\PresensiController::pengaturan', ['filter' => 'role:admin']);
+    $routes->post('presensi/pengaturan', 'Presensi\PresensiController::savePengaturan', ['filter' => 'role:admin']);
 });
