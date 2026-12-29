@@ -892,3 +892,520 @@ body.sim-sidebar-collapsed .sim-main {
   body { background: #ffffff !important; }
   .cr80-card { box-shadow: none !important; }
 }
+
+/* ==========================================================================
+   INSTITUTIONAL PORTAL LAUNCHER, SCOPED APP SHELL & SCHOOL-LOGO LOADER
+   Authentic SMKN 1 Masbagik Aesthetic — Crisp, Dignified, Non-Generic
+   ========================================================================== */
+
+/* ---------- 1. Branded School-Logo Preloader Overlay ---------- */
+.sim-logo-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  background: rgba(246, 248, 251, 0.96);
+  background-image: radial-gradient(#cbd5e1 0.8px, transparent 0.8px);
+  background-size: 22px 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.24s ease, visibility 0.24s ease;
+}
+
+.sim-logo-loader.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+}
+
+.sim-loader-box {
+  background: #ffffff;
+  border: 1px solid #dde3ec;
+  border-radius: 20px;
+  padding: 30px 38px 26px;
+  min-width: 280px;
+  max-width: 350px;
+  text-align: center;
+  box-shadow: 0 18px 42px -16px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
+  transform: translateY(6px) scale(0.985);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sim-logo-loader.is-active .sim-loader-box {
+  transform: translateY(0) scale(1);
+}
+
+.sim-loader-emblem {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sim-loader-ring {
+  position: absolute;
+  inset: 0;
+  width: 96px;
+  height: 96px;
+  animation: simRingSpin 1.35s cubic-bezier(0.55, 0.2, 0.45, 0.85) infinite;
+}
+
+.sim-loader-ring-track {
+  fill: none;
+  stroke: #e2e8f0;
+  stroke-width: 3.5;
+}
+
+.sim-loader-ring-arc {
+  fill: none;
+  stroke: #1e3a5f;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 120 280;
+}
+
+.sim-loader-ring-gold {
+  fill: none;
+  stroke: #d97706;
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-dasharray: 28 280;
+  stroke-dashoffset: -135;
+}
+
+.sim-loader-logo-img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+  position: relative;
+  z-index: 2;
+  animation: simLogoBreathe 1.6s ease-in-out infinite;
+  filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.08));
+}
+
+.sim-loader-school {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: #64748b;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.sim-loader-text {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #0f172a;
+  letter-spacing: -0.01em;
+  margin-bottom: 14px;
+}
+
+.sim-loader-bar {
+  width: 100%;
+  height: 3.5px;
+  background: #e2e8f0;
+  border-radius: 99px;
+  overflow: hidden;
+  position: relative;
+}
+
+.sim-loader-bar-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -40%;
+  width: 45%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #1e3a5f, #2563eb, #d97706);
+  animation: simBarSlide 1.15s ease-in-out infinite;
+}
+
+@keyframes simRingSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes simLogoBreathe {
+  0%, 100% { transform: scale(0.96); }
+  50% { transform: scale(1.04); }
+}
+
+@keyframes simBarSlide {
+  0% { left: -45%; }
+  100% { left: 105%; }
+}
+
+@keyframes simTileEnter {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- 2. Full-Canvas Portal Launcher Mode (No Left Sidebar) ---------- */
+body.sim-portal-mode .sim-sidebar,
+body.sim-portal-mode .sim-backdrop {
+  display: none !important;
+}
+
+body.sim-portal-mode .sim-main {
+  margin-left: 0 !important;
+}
+
+body.sim-portal-mode .sim-topbar {
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0 clamp(16px, 4vw, 40px);
+}
+
+.sim-portal-wrap {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 26px clamp(14px, 3vw, 24px) 48px;
+}
+
+/* Dignified institutional hero card (clean editorial border, no neon glow) */
+.sim-portal-hero {
+  background: #ffffff;
+  border: 1px solid #dfe5ee;
+  border-left: 5px solid #1e3a5f;
+  border-radius: 16px;
+  padding: 22px 26px;
+  margin-bottom: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+}
+
+.sim-portal-hero-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.sim-portal-emblem {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 6px;
+  flex-shrink: 0;
+}
+
+.sim-portal-greeting {
+  font-size: 1.24rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0 0 4px;
+}
+
+.sim-portal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: #64748b;
+}
+
+.sim-portal-stats-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.sim-mini-stat {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  min-width: 112px;
+}
+
+.sim-mini-stat-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.sim-mini-stat-val {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+  margin-top: 2px;
+}
+
+.sim-launcher-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.sim-launcher-heading h2 {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: #1e293b;
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+
+.sim-launcher-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(252px, 1fr));
+  gap: 16px;
+  margin-bottom: 26px;
+}
+
+.sim-app-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+  border: 1px solid #e1e6ef;
+  border-radius: 16px;
+  padding: 20px 20px 16px;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.03);
+  animation: simTileEnter 0.32s ease-out both;
+}
+
+.sim-app-tile:hover {
+  transform: translateY(-4px);
+  border-color: #1e3a5f;
+  box-shadow: 0 14px 28px -14px rgba(30, 58, 95, 0.22);
+  color: inherit;
+}
+
+.sim-app-tile-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.sim-app-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.42rem;
+  border: 1px solid transparent;
+  transition: transform 0.2s ease;
+}
+
+.sim-app-tile:hover .sim-app-icon {
+  transform: scale(1.06);
+}
+
+.sim-app-icon.mod-navy    { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.sim-app-icon.mod-emerald { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.sim-app-icon.mod-amber   { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+.sim-app-icon.mod-rose    { background: #fff1f2; color: #be123c; border-color: #fecdd3; }
+.sim-app-icon.mod-teal    { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+.sim-app-icon.mod-indigo  { background: #eef2ff; color: #3730a3; border-color: #c7d2fe; }
+.sim-app-icon.mod-slate   { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+.sim-app-icon.mod-gold    { background: #fefce8; color: #a16207; border-color: #fef08a; }
+
+.sim-app-title {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: -0.015em;
+  margin-bottom: 5px;
+}
+
+.sim-app-desc {
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.48;
+  margin-bottom: 14px;
+}
+
+.sim-app-foot {
+  padding-top: 11px;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #1e3a5f;
+}
+
+.sim-app-foot i {
+  transition: transform 0.18s ease;
+}
+
+.sim-app-tile:hover .sim-app-foot i {
+  transform: translateX(4px);
+}
+
+/* ---------- 3. Scoped App Sidebar Identity & App Switcher ---------- */
+.sim-app-context-box {
+  margin: 12px 12px 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.sim-app-context-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.sim-app-context-ico {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.sim-app-context-name {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.sim-app-context-role {
+  font-size: 0.7rem;
+  color: #64748b;
+  font-weight: 600;
+}
+
+.sim-back-portal-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #1e3a5f;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-decoration: none;
+  justify-content: center;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.sim-back-portal-btn:hover {
+  background: #eff6ff;
+  border-color: #93c5fd;
+  color: #1e40af;
+}
+
+body.sim-sidebar-collapsed .sim-app-context-box {
+  margin: 10px 8px 4px;
+  padding: 8px;
+  text-align: center;
+}
+body.sim-sidebar-collapsed .sim-app-context-name,
+body.sim-sidebar-collapsed .sim-app-context-role,
+body.sim-sidebar-collapsed .sim-back-portal-btn span {
+  display: none;
+}
+body.sim-sidebar-collapsed .sim-app-context-head {
+  justify-content: center;
+}
+
+/* Quick App Switcher Dropdown in Topbar */
+.sim-switcher-menu {
+  width: 310px;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 18px 40px -12px rgba(15, 23, 42, 0.18);
+}
+
+.sim-switcher-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.sim-switcher-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 10px 6px;
+  border-radius: 11px;
+  text-decoration: none;
+  color: #1e293b;
+  font-size: 0.7rem;
+  font-weight: 700;
+  gap: 6px;
+  transition: background 0.15s ease;
+}
+
+.sim-switcher-item:hover {
+  background: #f1f5f9;
+  color: #1e3a5f;
+}
+
+.sim-switcher-item .sim-sw-ico {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.05rem;
+}
+
+/* Role Context Banner inside Scoped Module Dashboards */
+.sim-role-header {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #1e3a5f;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+@media (max-width: 576px) {
+  .sim-portal-hero { padding: 16px; }
+  .sim-portal-greeting { font-size: 1.06rem; }
+  .sim-launcher-grid { grid-template-columns: 1fr; }
+}

@@ -8,22 +8,219 @@
   let currentSub = '';
   let verifiedOrtuSiswa = null;
   let spmiChartInstance = null;
+  let loaderTimer = null;
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
   const titles = {
-    portal: 'Dashboard Portal Eksekutif',
+    portal: 'Portal Layanan Digital',
     master: 'Master Data, CSV Dapodik & Kartu CR80',
     presensi_scan: 'Kios Scan E-Presensi Dual-Device',
     presensi_rekap: 'Rekap Presensi & Validasi Izin',
     izin_ortu: 'Portal Izin Publik Orang Tua',
     wa: 'Antrean WhatsApp (wa_outbox)',
     lapor: 'Portal Lapor Guru (Mobile-First)',
-    bk: 'Validasi Berjenjang & E-BK',
+    bk: 'Bimbingan Konseling & Validasi (E-BK)',
     sarpras: 'Sarpras Bengkel & Kantor Sarana',
     perpus: 'Perpustakaan Sekolah (Double-Scan)',
-    siakad: 'SIAKAD, Jadwal Anti-Bentrok & Jurnal',
+    siakad: 'SIAKAD & Kurikulum',
     spmi: 'Portal SPMI & Siklus PPEPP (BAN-PDM)',
     asesor: 'Mode Visitasi Asesor (100% Read-Only)',
   };
+
+  function getAppScope(page) {
+    if (page === 'portal') return 'portal';
+    if (page === 'master') return 'master';
+    if (['presensi_scan', 'presensi_rekap', 'wa', 'izin_ortu'].includes(page)) return 'presensi';
+    if (page === 'lapor') return 'lapor';
+    if (page === 'bk') return 'bk';
+    if (page === 'sarpras') return 'sarpras';
+    if (page === 'perpus') return 'perpus';
+    if (page === 'siakad') return 'siakad';
+    if (['spmi', 'asesor'].includes(page)) return 'spmi';
+    return 'portal';
+  }
+
+  function showLoader(message, onDone, delayMs) {
+    const el = document.getElementById('simLogoLoader');
+    const txt = document.getElementById('simLoaderText');
+    if (loaderTimer) {
+      clearTimeout(loaderTimer);
+      loaderTimer = null;
+    }
+    if (txt && message) txt.textContent = message;
+    if (el) el.classList.add('is-active');
+    loaderTimer = setTimeout(() => {
+      if (typeof onDone === 'function') onDone();
+      setTimeout(() => {
+        if (el) el.classList.remove('is-active');
+      }, 110);
+    }, delayMs ?? 440);
+  }
+
+  function buildScopedNavItems(db, scope) {
+    const role = db.role;
+    const isWaka = ['admin', 'waka_kurikulum', 'kepsek'].includes(role);
+    const canScan = ['admin', 'piket'].includes(role);
+    const pendIzin = db.izins.filter((i) => i.status === 'pending').length;
+    const pendLapor = db.pelanggarans.filter((p) => p.status === 'pending').length;
+    const pendWa = db.waOutbox.filter((w) => w.status === 'pending').length;
+
+    if (scope === 'siakad') {
+      const items = [
+        { section: isWaka ? 'Menu Waka Kurikulum' : 'Menu Akademik Guru' },
+        { page: 'siakad', sub: 'monitoring', icon: 'bi-speedometer2', label: isWaka ? 'Dashboard Waka & KBM' : 'Dashboard Guru' },
+        { page: 'siakad', sub: 'jurnal', icon: 'bi-journal-text', label: isWaka ? 'Jurnal Mengajar' : 'Jurnal Mengajar Saya' },
+        { page: 'siakad', sub: 'perangkat', icon: 'bi-folder2-open', label: isWaka ? 'Validasi Perangkat Ajar' : 'Perangkat Ajar Saya' },
+      ];
+      if (isWaka) {
+        items.push({ page: 'siakad', sub: 'jadwal', icon: 'bi-calendar3', label: 'Jadwal & Kalender PKL' });
+        items.push({ page: 'siakad', sub: 'supervisi', icon: 'bi-award', label: 'Supervisi Akademik' });
+      }
+      return items;
+    }
+
+    if (scope === 'presensi') {
+      const items = [{ section: 'E-Presensi & WA' }];
+      if (canScan) items.push({ page: 'presensi_scan', sub: '', icon: 'bi-qr-code-scan', label: 'Kios Scan Gerbang' });
+      items.push({ page: 'presensi_rekap', sub: 'rekap', icon: 'bi-table', label: 'Rekap Kehadiran' });
+      items.push({ page: 'presensi_rekap', sub: 'izin', icon: 'bi-clipboard2-check', label: 'Validasi Izin Ortu', badge: pendIzin, bcls: 'sim-badge-amber' });
+      if (canScan) items.push({ page: 'wa', sub: '', icon: 'bi-whatsapp', label: 'Antrean WA Outbox', badge: pendWa, bcls: 'sim-badge-indigo' });
+      items.push({ page: 'izin_ortu', sub: '', icon: 'bi-envelope-paper-heart', label: 'Form Izin Publik' });
+      return items;
+    }
+
+    if (scope === 'bk') {
+      const items = [{ section: role === 'bk' ? 'Ruang Privat Guru BK' : 'Bimbingan Konseling' }];
+      if (role === 'bk') {
+        items.push({ page: 'bk', sub: 'konseling', icon: 'bi-lock-fill', label: 'Konseling Privat BK' });
+      }
+      items.push({ page: 'bk', sub: 'validasi', icon: 'bi-patch-check', label: 'Validasi Laporan', badge: pendLapor, bcls: 'sim-badge-rose' });
+      items.push({ page: 'bk', sub: 'ambang', icon: 'bi-heart-pulse', label: 'Ambang Poin & Surat' });
+      items.push({ page: 'bk', sub: 'prestasi', icon: 'bi-trophy', label: 'Galeri Prestasi' });
+      return items;
+    }
+
+    if (scope === 'lapor') {
+      return [
+        { section: 'Portal Lapor Guru' },
+        { page: 'lapor', sub: '', icon: 'bi-flag-fill', label: 'Form & Riwayat Laporan' },
+      ];
+    }
+
+    if (scope === 'perpus') {
+      return [
+        { section: 'Perpustakaan Sekolah' },
+        { page: 'perpus', sub: '', icon: 'bi-book-half', label: 'Sirkulasi & Katalog Buku' },
+      ];
+    }
+
+    if (scope === 'sarpras') {
+      return [
+        { section: 'Sarpras Bengkel' },
+        { page: 'sarpras', sub: '', icon: 'bi-tools', label: 'Sirkulasi & Aset Bengkel' },
+      ];
+    }
+
+    if (scope === 'master') {
+      if (role === 'piket') {
+        return [
+          { section: 'Kartu Warga CR80' },
+          { page: 'master', sub: 'kartu', icon: 'bi-credit-card-2-front', label: 'Studio Kartu CR80' },
+        ];
+      }
+      return [
+        { section: 'Master Data & Kartu' },
+        { page: 'master', sub: 'siswa', icon: 'bi-people', label: 'Data Siswa & CSV' },
+        { page: 'master', sub: 'guru', icon: 'bi-person-badge', label: 'Data Guru & Staf' },
+        { page: 'master', sub: 'rombel', icon: 'bi-diagram-3', label: 'Master Rombel' },
+        { page: 'master', sub: 'kartu', icon: 'bi-credit-card-2-front', label: 'Studio Kartu CR80' },
+      ];
+    }
+
+    if (scope === 'spmi') {
+      const items = [{ section: 'Muara Mutu (SPMI)' }];
+      if (role !== 'asesor') {
+        items.push({ page: 'spmi', sub: '', icon: 'bi-bar-chart-line-fill', label: 'Dashboard SPMI (PPEPP)' });
+      }
+      items.push({ page: 'asesor', sub: '', icon: 'bi-eye', label: 'Mode Visitasi Asesor' });
+      return items;
+    }
+
+    return [];
+  }
+
+  function renderScopedChrome(db) {
+    const scope = getAppScope(currentPage);
+    const isPortal = scope === 'portal';
+    const meta = db.rolesMeta[db.role] || db.rolesMeta.admin;
+    const appMeta = SimStore.APP_META[scope] || { name: 'Portal Aplikasi', icon: 'bi-grid-3x3-gap-fill', cls: 'mod-navy' };
+
+    document.body.classList.toggle('sim-portal-mode', isPortal);
+    const root = document.getElementById('demoRoot');
+    if (root) {
+      root.className = isPortal ? 'sim-portal-wrap' : 'sim-content';
+    }
+
+    const portalBrand = document.getElementById('demoTopbarPortalBrand');
+    const appControls = document.getElementById('demoTopbarAppControls');
+    const topbarLogout = document.getElementById('demoTopbarLogout');
+    if (portalBrand) portalBrand.classList.toggle('d-none', !isPortal);
+    if (appControls) {
+      appControls.classList.toggle('d-none', isPortal);
+      appControls.classList.toggle('d-flex', !isPortal);
+    }
+    if (topbarLogout) topbarLogout.classList.toggle('d-none', !isPortal);
+
+    const subEl = document.getElementById('demoSidebarSub');
+    if (subEl) subEl.textContent = appMeta.name;
+
+    // Scoped Context Box inside Sidebar
+    const ctxEl = document.getElementById('demoSidebarContext');
+    if (ctxEl && !isPortal) {
+      ctxEl.innerHTML = `
+        <div class="sim-app-context-head">
+          <div class="sim-app-context-ico sim-app-icon ${esc(appMeta.cls)}"><i class="bi ${esc(appMeta.icon)}"></i></div>
+          <div class="min-w-0">
+            <div class="sim-app-context-name text-truncate">${esc(appMeta.name)}</div>
+            <div class="sim-app-context-role text-truncate">${esc(meta.label)}</div>
+          </div>
+        </div>
+        <button type="button" onclick="SimDemo.backToPortal()" class="sim-back-portal-btn">
+          <i class="bi bi-grid-3x3-gap-fill"></i><span>Semua Aplikasi</span>
+        </button>
+      `;
+    }
+
+    // Scoped Sidebar Nav Items
+    const navEl = document.getElementById('demoSidebarNav');
+    if (navEl && !isPortal) {
+      const items = buildScopedNavItems(db, scope);
+      const effectiveSub = currentSub || (currentPage === 'siakad' ? 'monitoring' : (currentPage === 'bk' ? (db.role === 'bk' ? 'konseling' : 'validasi') : (currentPage === 'master' ? 'siswa' : (currentPage === 'presensi_rekap' ? 'izin' : ''))));
+      navEl.innerHTML = items.map((it) => {
+        if (it.section) return `<div class="sim-nav-section">${esc(it.section)}</div>`;
+        const isActive = it.page === currentPage && (!it.sub || it.sub === effectiveSub);
+        return `
+          <a href="javascript:void(0)" onclick="SimDemo.go('${it.page}','${it.sub || ''}')" class="sim-nav-link ${isActive ? 'active' : ''}">
+            <i class="bi ${esc(it.icon)}"></i><span>${esc(it.label)}</span>
+            ${it.badge > 0 ? `<span class="sim-nav-pill ${esc(it.bcls || 'sim-badge-indigo')}">${it.badge}</span>` : ''}
+          </a>
+        `;
+      }).join('');
+    }
+
+    // Quick 9-dot App Switcher Grid (ONLY authorized apps for current role)
+    const swGrid = document.getElementById('demoSwitcherGrid');
+    if (swGrid) {
+      const apps = SimStore.getAuthorizedApps(db.role);
+      swGrid.innerHTML = apps.map((a) => `
+        <a href="javascript:void(0)" onclick="SimDemo.openApp('${a.key}')" class="sim-switcher-item">
+          <span class="sim-sw-ico sim-app-icon ${esc(a.cls)}"><i class="bi ${esc(a.icon)}"></i></span>
+          <span>${esc(a.short)}</span>
+        </a>
+      `).join('');
+    }
+  }
 
   function render() {
     const db = SimStore.get();
@@ -35,16 +232,7 @@
     document.getElementById('demoAvatar').textContent = meta.initials;
     document.getElementById('demoRoleSelect').value = db.role;
 
-    // Update sidebar active state & badges
-    document.querySelectorAll('[data-nav]').forEach((a) => {
-      a.classList.toggle('active', a.dataset.nav === currentPage);
-    });
-    const bIzin = document.getElementById('badgeIzin');
-    const bLapor = document.getElementById('badgeLapor');
-    const bWa = document.getElementById('badgeWa');
-    if (bIzin) bIzin.textContent = db.izins.filter((i) => i.status === 'pending').length;
-    if (bLapor) bLapor.textContent = db.pelanggarans.filter((p) => p.status === 'pending').length;
-    if (bWa) bWa.textContent = db.waOutbox.filter((w) => w.status === 'pending').length;
+    renderScopedChrome(db);
 
     const root = document.getElementById('demoRoot');
     let html = '';
@@ -79,8 +267,8 @@
         data: {
           labels: ['Disiplin', 'Kasus BK', 'Jurnal/Prgkt', 'Utilisasi'],
           datasets: [
-            { label: 'Realisasi (%)', data: [m.disiplin, m.bkPct, m.k1, m.util], backgroundColor: ['#10b981', '#4f46e5', '#f59e0b', '#64748b'], borderRadius: 8 },
-            { label: 'Target (%)', data: [90, 95, 85, 50], backgroundColor: 'rgba(148,163,184,0.28)', borderRadius: 8 },
+            { label: 'Realisasi (%)', data: [m.disiplin, m.bkPct, m.k1, m.util], backgroundColor: ['#0f766e', '#1e3a5f', '#d97706', '#64748b'], borderRadius: 6 },
+            { label: 'Target (%)', data: [90, 95, 85, 50], backgroundColor: 'rgba(148,163,184,0.28)', borderRadius: 6 },
           ],
         },
         options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, max: 100 } } },
@@ -88,7 +276,96 @@
     }
   }
 
+  function showAuthenticatedShell() {
+    document.getElementById('demoLoginView').classList.add('d-none');
+    document.getElementById('demoAppShell').classList.remove('d-none');
+  }
+
+  function showLoginScreen() {
+    document.getElementById('demoAppShell').classList.add('d-none');
+    document.getElementById('demoLoginView').classList.remove('d-none');
+  }
+
   const SimDemo = {
+    handleLoginSubmit(event) {
+      event.preventDefault();
+      const rawUser = String(document.getElementById('loginUser')?.value || '').trim().toLowerCase();
+      const db = SimStore.get();
+      let matchedRole = 'waka_kurikulum';
+      Object.entries(db.rolesMeta).forEach(([rk, meta]) => {
+        if (rk === rawUser || (meta.username && meta.username.toLowerCase() === rawUser)) {
+          matchedRole = rk;
+        }
+      });
+      this.loginAs(matchedRole);
+    },
+    loginAs(role) {
+      const db = SimStore.get();
+      const targetRole = db.rolesMeta[role] ? role : 'admin';
+      const meta = db.rolesMeta[targetRole];
+      db.role = targetRole;
+      SimStore.save();
+      sessionStorage.setItem('sim_demo_logged_in', '1');
+      showLoader(`Memverifikasi akun ${meta.label}...`, () => {
+        showAuthenticatedShell();
+        currentPage = targetRole === 'asesor' ? 'asesor' : 'portal';
+        currentSub = '';
+        render();
+        window.scrollTo({ top: 0 });
+      }, 500);
+    },
+    logout() {
+      sessionStorage.removeItem('sim_demo_logged_in');
+      showLoader('Menutup sesi SSO SMKN 1 Masbagik...', () => {
+        showLoginScreen();
+        window.scrollTo({ top: 0 });
+      }, 400);
+    },
+    openPublicIzin() {
+      sessionStorage.setItem('sim_demo_logged_in', '1');
+      showLoader('Membuka Portal Izin Orang Tua...', () => {
+        showAuthenticatedShell();
+        currentPage = 'izin_ortu';
+        currentSub = '';
+        render();
+        window.scrollTo({ top: 0 });
+      }, 400);
+    },
+    openApp(appKey) {
+      const db = SimStore.get();
+      const role = db.role;
+      const appMeta = SimStore.APP_META[appKey];
+      const msg = appMeta ? appMeta.load : 'Membuka aplikasi...';
+      let targetPage = 'portal';
+      let targetSub = '';
+      switch (appKey) {
+        case 'siakad':   targetPage = 'siakad'; targetSub = 'monitoring'; break;
+        case 'presensi': targetPage = ['admin', 'piket'].includes(role) ? 'presensi_scan' : 'presensi_rekap'; targetSub = targetPage === 'presensi_rekap' ? 'rekap' : ''; break;
+        case 'bk':       targetPage = 'bk'; targetSub = role === 'bk' ? 'konseling' : 'validasi'; break;
+        case 'lapor':    targetPage = 'lapor'; break;
+        case 'perpus':   targetPage = 'perpus'; break;
+        case 'sarpras':  targetPage = 'sarpras'; break;
+        case 'master':   targetPage = 'master'; targetSub = role === 'piket' ? 'kartu' : 'siswa'; break;
+        case 'spmi':     targetPage = role === 'asesor' ? 'asesor' : 'spmi'; break;
+        default:         targetPage = 'portal';
+      }
+      document.body.classList.remove('sim-drawer-open');
+      showLoader(msg, () => {
+        currentPage = targetPage;
+        currentSub = targetSub;
+        render();
+        window.scrollTo({ top: 0 });
+      }, 420);
+    },
+    backToPortal() {
+      document.body.classList.remove('sim-drawer-open');
+      showLoader('Kembali ke Portal Aplikasi...', () => {
+        currentPage = 'portal';
+        currentSub = '';
+        render();
+        window.scrollTo({ top: 0 });
+      }, 360);
+    },
     go(page, sub) {
       currentPage = page;
       currentSub = sub || '';
@@ -98,17 +375,23 @@
     },
     switchRole(role) {
       const db = SimStore.get();
-      db.role = role;
+      const targetRole = db.rolesMeta[role] ? role : 'admin';
+      const meta = db.rolesMeta[targetRole];
+      db.role = targetRole;
       SimStore.save();
-      if (role === 'asesor') currentPage = 'asesor';
-      Swal.fire({ toast: true, icon: 'info', title: 'Peran aktif: ' + (db.rolesMeta[role]?.label || role) });
-      render();
+      showLoader(`Memuat Portal ${meta.label}...`, () => {
+        currentPage = targetRole === 'asesor' ? 'asesor' : 'portal';
+        currentSub = '';
+        render();
+        Swal.fire({ toast: true, icon: 'info', title: 'Peran aktif: ' + meta.label });
+      }, 430);
     },
     resetDemo() {
       Swal.fire({ icon: 'warning', title: 'Reset Data Demo?', text: 'Seluruh perubahan di browser ini akan dikembalikan ke data awal SMKN 1 Masbagik.', showCancelButton: true, confirmButtonText: 'Ya, Reset' }).then((r) => {
         if (r.isConfirmed) {
           SimStore.reset();
           currentPage = 'portal';
+          currentSub = '';
           render();
           Swal.fire({ toast: true, icon: 'success', title: 'Data demo dikembalikan ke kondisi awal.' });
         }
@@ -766,6 +1049,15 @@
       });
     }
     if (backdrop) backdrop.addEventListener('click', () => document.body.classList.remove('sim-drawer-open'));
-    render();
+
+    const isLoggedIn = sessionStorage.getItem('sim_demo_logged_in') === '1';
+    if (isLoggedIn) {
+      showAuthenticatedShell();
+      render();
+      showLoader('Menyiapkan Portal Layanan Digital...', null, 380);
+    } else {
+      showLoginScreen();
+      showLoader('Menyiapkan Portal SSO SMKN 1 Masbagik...', null, 460);
+    }
   });
 })(window);

@@ -12,17 +12,18 @@
       taActive: '2026/2027 (Ganjil)',
       role: 'admin',
       rolesMeta: {
-        admin:          { label: 'Admin / Operator',        name: 'Satriawan (Admin)',       badge: 'sim-badge-indigo',  initials: 'SA' },
-        piket:          { label: 'Petugas Piket',           name: 'Hendra Wijaya, A.Md.',    badge: 'sim-badge-emerald', initials: 'HW' },
-        wali_kelas:     { label: 'Wali Kelas XI TKJ 1',     name: 'Satriawan, S.Kom.',       badge: 'sim-badge-indigo',  initials: 'SS', rombelId: 1 },
-        guru_wali:      { label: 'Guru Wali Lintas Kelas',  name: 'Rina Kartika, S.Pd.',     badge: 'sim-badge-slate',   initials: 'RK', guruId: 8 },
-        kesiswaan:      { label: 'Waka Kesiswaan',          name: 'Lalu Herman, S.Pd.',      badge: 'sim-badge-amber',   initials: 'LH' },
-        bk:             { label: 'Guru BK (Privat)',        name: 'Baiq Nurul Aini, S.Pd.',  badge: 'sim-badge-rose',    initials: 'BN' },
-        waka_kurikulum: { label: 'Waka Kurikulum & TPMPS',  name: 'Ahmad Hidayat, S.Kom.',   badge: 'sim-badge-indigo',  initials: 'AH' },
-        sarpras:        { label: 'Sarpras Bengkel',         name: 'Muhammad Iqbal, S.T.',    badge: 'sim-badge-amber',   initials: 'MI' },
-        perpus:         { label: 'Perpustakaan',            name: 'Laila Fitriani, S.IP.',   badge: 'sim-badge-emerald', initials: 'LF' },
-        kepsek:         { label: 'Kepala Sekolah',          name: 'Makbuludin, S.Pd., M.Pd.',badge: 'sim-badge-indigo',  initials: 'MK' },
-        asesor:         { label: 'Asesor BAN-PDM (Guest)',  name: 'Asesor Visitasi',         badge: 'sim-badge-slate',   initials: 'AS' },
+        admin:          { label: 'Admin / Operator',        name: 'Satriawan (Admin)',       badge: 'sim-badge-indigo',  initials: 'SA', username: 'admin' },
+        waka_kurikulum: { label: 'Waka Kurikulum & TPMPS',  name: 'Ahmad Hidayat, S.Kom.',   badge: 'sim-badge-indigo',  initials: 'AH', guruId: 2, username: 'kurikulum' },
+        guru:           { label: 'Guru Mapel RPL',          name: 'Siti Rohani, S.Kom.',     badge: 'sim-badge-emerald', initials: 'SR', guruId: 6, guruName: 'Siti Rohani, S.Kom.', username: 'guru_rpl' },
+        wali_kelas:     { label: 'Wali Kelas XI TKJ 1',     name: 'Satriawan, S.Kom.',       badge: 'sim-badge-indigo',  initials: 'SS', rombelId: 1, guruId: 5, guruName: 'Satriawan, S.Kom.', username: 'wk_tkj1' },
+        guru_wali:      { label: 'Guru Wali Lintas Kelas',  name: 'Rina Kartika, S.Pd.',     badge: 'sim-badge-slate',   initials: 'RK', guruId: 8, guruName: 'Rina Kartika, S.Pd.', username: 'guru_wali1' },
+        piket:          { label: 'Petugas Piket',           name: 'Hendra Wijaya, A.Md.',    badge: 'sim-badge-emerald', initials: 'HW', username: 'piket' },
+        kesiswaan:      { label: 'Waka Kesiswaan',          name: 'Lalu Herman, S.Pd.',      badge: 'sim-badge-amber',   initials: 'LH', guruId: 3, username: 'kesiswaan' },
+        bk:             { label: 'Guru BK (Privat)',        name: 'Baiq Nurul Aini, S.Pd.',  badge: 'sim-badge-rose',    initials: 'BN', guruId: 4, username: 'bk' },
+        sarpras:        { label: 'Sarpras Bengkel',         name: 'Muhammad Iqbal, S.T.',    badge: 'sim-badge-amber',   initials: 'MI', guruId: 7, username: 'sarpras' },
+        perpus:         { label: 'Perpustakaan',            name: 'Laila Fitriani, S.IP.',   badge: 'sim-badge-emerald', initials: 'LF', guruId: 10, username: 'perpus' },
+        kepsek:         { label: 'Kepala Sekolah',          name: 'Makbuludin, S.Pd., M.Pd.',badge: 'sim-badge-indigo',  initials: 'MK', guruId: 1, username: 'kepsek' },
+        asesor:         { label: 'Asesor BAN-PDM (Guest)',  name: 'Asesor Visitasi',         badge: 'sim-badge-slate',   initials: 'AS', username: 'asesor' },
       },
       rombels: [
         { id: 1, nama: 'XI TKJ 1', tingkat: 'XI', jurusan: 'Teknik Komputer & Jaringan', wali: 'Satriawan, S.Kom.' },
@@ -133,13 +134,47 @@
     };
   }
 
+  const APP_META = {
+    siakad:   { key: 'siakad',   name: 'SIAKAD & Kurikulum',       short: 'SIAKAD',       icon: 'bi-mortarboard-fill',    cls: 'mod-navy',    load: 'Membuka SIAKAD & Kurikulum...' },
+    presensi: { key: 'presensi', name: 'E-Presensi & WA',          short: 'E-Presensi',   icon: 'bi-qr-code-scan',        cls: 'mod-emerald', load: 'Membuka E-Presensi & WA...' },
+    bk:       { key: 'bk',       name: 'Bimbingan Konseling',      short: 'E-BK',         icon: 'bi-heart-pulse-fill',    cls: 'mod-amber',   load: 'Membuka Bimbingan Konseling...' },
+    lapor:    { key: 'lapor',    name: 'Portal Lapor Guru',        short: 'Lapor Guru',   icon: 'bi-flag-fill',           cls: 'mod-rose',    load: 'Membuka Portal Lapor Guru...' },
+    perpus:   { key: 'perpus',   name: 'Perpustakaan Sekolah',     short: 'Perpustakaan', icon: 'bi-book-half',           cls: 'mod-teal',    load: 'Membuka Perpustakaan Sekolah...' },
+    sarpras:  { key: 'sarpras',  name: 'Sarpras Bengkel & Alat',   short: 'Sarpras',      icon: 'bi-tools',               cls: 'mod-slate',   load: 'Membuka Sarpras Bengkel...' },
+    master:   { key: 'master',   name: 'Master Data & Kartu CR80', short: 'Master Data',  icon: 'bi-database-fill',       cls: 'mod-indigo',  load: 'Membuka Master Data & Kartu...' },
+    spmi:     { key: 'spmi',     name: 'Portal SPMI (PPEPP)',      short: 'Portal SPMI',  icon: 'bi-bar-chart-line-fill', cls: 'mod-gold',    load: 'Membuka Portal SPMI...' },
+  };
+
+  const ROLE_APPS = {
+    admin:          ['siakad', 'presensi', 'bk', 'lapor', 'perpus', 'sarpras', 'master', 'spmi'],
+    waka_kurikulum: ['siakad', 'spmi', 'presensi', 'lapor'],
+    guru:           ['siakad', 'lapor'],
+    wali_kelas:     ['siakad', 'presensi', 'bk', 'lapor'],
+    guru_wali:      ['siakad', 'presensi', 'bk', 'lapor'],
+    piket:          ['presensi', 'lapor', 'master'],
+    kesiswaan:      ['bk', 'presensi', 'lapor'],
+    bk:             ['bk', 'presensi', 'lapor'],
+    sarpras:        ['sarpras', 'lapor'],
+    perpus:         ['perpus', 'lapor'],
+    kepsek:         ['spmi', 'siakad', 'presensi', 'bk'],
+    asesor:         ['spmi'],
+  };
+
+  function getAuthorizedApps(role) {
+    const keys = ROLE_APPS[role] || ROLE_APPS.guru;
+    return keys.map((k) => APP_META[k]).filter(Boolean);
+  }
+
   let state = null;
   function load() {
+    const freshSeed = createSeed();
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
-      state = raw ? JSON.parse(raw) : createSeed();
+      state = raw ? JSON.parse(raw) : freshSeed;
+      state.rolesMeta = freshSeed.rolesMeta;
+      if (!state.rolesMeta[state.role]) state.role = 'admin';
     } catch {
-      state = createSeed();
+      state = freshSeed;
     }
     return state;
   }
@@ -210,5 +245,5 @@
     };
   }
 
-  global.SimStore = { get, save, reset, enqueueWa, computeSpmi, today };
+  global.SimStore = { get, save, reset, enqueueWa, computeSpmi, today, APP_META, ROLE_APPS, getAuthorizedApps };
 })(window);
