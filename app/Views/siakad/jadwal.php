@@ -1,0 +1,98 @@
+<?= $this->extend('layouts/main') ?>
+
+<?= $this->section('content') ?>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="sim-card h-100">
+      <div class="sim-card-header">
+        <h2 class="sim-card-title"><i class="bi bi-calendar3 text-primary"></i> Jadwal Pelajaran (Validasi Anti-Bentrok)</h2>
+        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalJadwal"><i class="bi bi-plus-lg"></i> Tambah Jadwal</button>
+      </div>
+      <div class="sim-table-wrap">
+        <table class="sim-table" data-sim-dt>
+          <thead><tr><th>Hari</th><th>Jam</th><th>Rombel</th><th>Mapel &amp; Guru</th><th>Ruang / Bengkel</th></tr></thead>
+          <tbody>
+            <?php $days = [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu']; ?>
+            <?php foreach (($rows ?? []) as $r): ?>
+              <tr>
+                <td><span class="sim-badge sim-badge-indigo"><?= $days[(int) $r['hari']] ?? '-' ?></span></td>
+                <td class="font-mono-code">Jam <?= (int) $r['id_slot_mulai'] ?>–<?= (int) $r['id_slot_selesai'] ?></td>
+                <td class="fw-bold"><?= esc($r['nama_rombel']) ?></td>
+                <td><div class="fw-semibold"><?= esc($r['nama_mapel']) ?></div><div class="small text-muted"><?= esc($r['nama_guru']) ?></div></td>
+                <td><span class="sim-badge sim-badge-slate"><?= esc($r['ruang_bengkel']) ?></span></td>
+              </tr>
+            <?php endforeach; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="sim-card h-100">
+      <div class="sim-card-header">
+        <h2 class="sim-card-title"><i class="bi bi-briefcase text-success"></i> Kalender PKL (Auto-Sync E-Presensi)</h2>
+        <button type="button" class="btn-sim btn-soft-emerald btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalPkl"><i class="bi bi-plus-lg"></i> Tambah PKL</button>
+      </div>
+      <div class="sim-card-body d-flex flex-column gap-2">
+        <div class="small text-muted mb-2">Periode PKL otomatis tersinkron ke <code>hari_libur</code> khusus rombel terkait sehingga kelas non-PKL tetap aktif seperti biasa.</div>
+        <?php if (empty($pklList)): ?>
+          <div class="text-center text-muted small py-4">Belum ada periode PKL terjadwal pada semester ini.</div>
+        <?php else: ?>
+          <?php foreach ($pklList as $p): ?>
+            <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <div class="fw-bold small"><?= esc($p['nama_kegiatan']) ?></div>
+                <span class="sim-badge sim-badge-indigo"><?= esc($p['nama_rombel'] ?? 'Semua') ?></span>
+              </div>
+              <div class="font-mono-code small text-muted"><?= esc($p['tanggal_mulai']) ?> s.d <?= esc($p['tanggal_selesai']) ?></div>
+              <div class="small text-muted"><?= esc($p['lokasi_dudi'] ?? '-') ?></div>
+            </div>
+          <?php endforeach; ?>
+        <?php endif; ?>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Tambah Jadwal -->
+<div class="modal fade" id="modalJadwal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
+  <form action="<?= site_url('siakad/jadwal/store') ?>" method="post">
+    <?= csrf_field() ?>
+    <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Jadwal (Anti-Bentrok Guru &amp; Lab)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="row g-2 mb-3">
+        <div class="col-4">
+          <label class="form-label">Hari</label>
+          <select name="hari" class="form-select"><?php foreach ($days as $k => $v): ?><option value="<?= $k ?>"><?= $v ?></option><?php endforeach; ?></select>
+        </div>
+        <div class="col-4"><label class="form-label">Jam Mulai</label><input type="number" name="id_slot_mulai" class="form-control" value="1" min="1" max="10"></div>
+        <div class="col-4"><label class="form-label">Jam Selesai</label><input type="number" name="id_slot_selesai" class="form-control" value="2" min="1" max="10"></div>
+      </div>
+      <div class="mb-3"><label class="form-label">Rombel</label><select name="id_rombel" class="form-select"><?php foreach (($rombels ?? []) as $rb): ?><option value="<?= (int) $rb['id'] ?>"><?= esc($rb['nama_rombel']) ?></option><?php endforeach; ?></select></div>
+      <div class="mb-3"><label class="form-label">Mata Pelajaran</label><select name="id_mapel" class="form-select"><?php foreach (($mapels ?? []) as $m): ?><option value="<?= (int) $m['id'] ?>"><?= esc($m['nama_mapel']) ?></option><?php endforeach; ?></select></div>
+      <div class="mb-3"><label class="form-label">Guru Pengampu</label><select name="id_guru" class="form-select"><?php foreach (($gurus ?? []) as $g): ?><option value="<?= (int) $g['id'] ?>"><?= esc($g['nama']) ?></option><?php endforeach; ?></select></div>
+      <div class="mb-2"><label class="form-label">Ruang / Bengkel</label><input type="text" name="ruang_bengkel" class="form-control" placeholder="Lab TKJ 1" required></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-primary">Simpan Jadwal</button></div>
+  </form>
+</div></div></div>
+
+<!-- Modal Tambah PKL -->
+<div class="modal fade" id="modalPkl" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
+  <form action="<?= site_url('siakad/pkl/store') ?>" method="post">
+    <?= csrf_field() ?>
+    <div class="modal-header"><h5 class="modal-title fw-bold">Tetapkan Periode PKL (Auto-Sync)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label">Nama Kegiatan PKL</label><input type="text" name="nama_kegiatan" class="form-control" placeholder="PKL Gelombang 1" required></div>
+      <div class="mb-3"><label class="form-label">Rombel Peserta PKL</label><select name="id_rombel" class="form-select" required><?php foreach (($rombels ?? []) as $rb): ?><option value="<?= (int) $rb['id'] ?>"><?= esc($rb['nama_rombel']) ?></option><?php endforeach; ?></select></div>
+      <div class="row g-2 mb-3">
+        <div class="col-6"><label class="form-label">Mulai</label><input type="date" name="tanggal_mulai" class="form-control" value="<?= date('Y-m-d') ?>" required></div>
+        <div class="col-6"><label class="form-label">Selesai</label><input type="date" name="tanggal_selesai" class="form-control" value="<?= date('Y-m-d', strtotime('+30 days')) ?>" required></div>
+      </div>
+      <div class="mb-2"><label class="form-label">Lokasi DU/DI</label><input type="text" name="lokasi_dudi" class="form-control" placeholder="PT Telkom / Bengkel Mitra"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-emerald">Simpan &amp; Sinkronkan</button></div>
+  </form>
+</div></div></div>
+<?= $this->endSection() ?>

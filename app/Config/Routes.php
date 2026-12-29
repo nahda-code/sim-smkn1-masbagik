@@ -85,4 +85,19 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('sarpras/maintenance', 'Sarpras\SarprasController::maintenance', ['filter' => 'role:admin,sarpras,perpus']);
     $routes->post('sarpras/maintenance/resolve/(:num)', 'Sarpras\SarprasController::resolveMaintenance/$1', ['filter' => 'role:admin,sarpras,perpus']);
     $routes->get('sarpras/stiker', 'Sarpras\SarprasController::printStickers', ['filter' => 'role:admin,sarpras,perpus']);
+
+    // SIAKAD & Kurikulum
+    $routes->get('siakad', 'Siakad\SiakadController::dashboard', ['filter' => 'role:admin,waka_kurikulum,kepsek,guru']);
+    $routes->post('siakad/inval/assign', 'Siakad\SiakadController::assignInval', ['filter' => 'role:admin,waka_kurikulum']);
+    $routes->get('siakad/jadwal', 'Siakad\SiakadController::jadwal', ['filter' => 'role:admin,waka_kurikulum,kepsek']);
+    $routes->post('siakad/jadwal/store', 'Siakad\SiakadController::storeJadwal', ['filter' => 'role:admin,waka_kurikulum']);
+    $routes->post('siakad/pkl/store', 'Siakad\SiakadController::storePkl', ['filter' => 'role:admin,waka_kurikulum']);
+    $routes->get('siakad/perangkat', 'Siakad\SiakadController::perangkat', ['filter' => 'role:admin,waka_kurikulum,kepsek,guru']);
+    $routes->post('siakad/perangkat/store', 'Siakad\SiakadController::storePerangkat', ['filter' => 'role:admin,waka_kurikulum,guru']);
+    $routes->post('siakad/perangkat/validate/(:num)', 'Siakad\SiakadController::validatePerangkat/$1', ['filter' => 'role:admin,waka_kurikulum']);
+    $routes->get('siakad/jurnal', 'Siakad\SiakadController::jurnal', ['filter' => 'role:admin,waka_kurikulum,guru']);
+    $routes->post('siakad/jurnal/store', 'Siakad\SiakadController::storeJurnal', ['filter' => 'role:admin,waka_kurikulum,guru']);
+    $routes->get('siakad/supervisi', 'Siakad\SiakadController::supervisi', ['filter' => 'role:admin,waka_kurikulum,kepsek']);
+    $routes->post('siakad/supervisi/store', 'Siakad\SiakadController::storeSupervisi', ['filter' => 'role:admin,waka_kurikulum,kepsek']);
+    $routes->get('siakad/supervisi/pdf/(:num)', 'Siakad\SiakadController::supervisiPdf/$1', ['filter' => 'role:admin,waka_kurikulum,kepsek,asesor']);
 });
