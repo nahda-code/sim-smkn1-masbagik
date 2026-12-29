@@ -24,6 +24,7 @@ class SiakadService
 
     public function createSchedule(array $data): array
     {
+        $editId  = (int) ($data['id'] ?? 0);
         $taId    = (int) ($data['id_tahun_ajaran'] ?? $this->auth->activeTahunAjaran()['id']);
         $hari    = (int) $data['hari'];
         $start   = (int) $data['id_slot_mulai'];
@@ -33,42 +34,51 @@ class SiakadService
         $ruang   = trim((string) $data['ruang_bengkel']);
 
         // Validasi anti-bentrok guru
-        $guruConflict = $this->db->table('siakad_jadwal')
+        $gb = $this->db->table('siakad_jadwal')
             ->where('id_tahun_ajaran', $taId)
             ->where('hari', $hari)
             ->where('id_guru', $guruId)
             ->where('id_slot_mulai <=', $end)
-            ->where('id_slot_selesai >=', $start)
-            ->get()->getRowArray();
+            ->where('id_slot_selesai >=', $start);
+        if ($editId > 0) {
+            $gb->where('id !=', $editId);
+        }
+        $guruConflict = $gb->get()->getRowArray();
         if ($guruConflict) {
             return ['ok' => false, 'message' => "Bentrok Jadwal Guru! Guru tersebut sudah terjadwal pada jam ke-{$guruConflict['id_slot_mulai']}–{$guruConflict['id_slot_selesai']}."];
         }
 
         // Validasi anti-bentrok ruang / bengkel
-        $roomConflict = $this->db->table('siakad_jadwal')
+        $rb = $this->db->table('siakad_jadwal')
             ->where('id_tahun_ajaran', $taId)
             ->where('hari', $hari)
             ->where('ruang_bengkel', $ruang)
             ->where('id_slot_mulai <=', $end)
-            ->where('id_slot_selesai >=', $start)
-            ->get()->getRowArray();
+            ->where('id_slot_selesai >=', $start);
+        if ($editId > 0) {
+            $rb->where('id !=', $editId);
+        }
+        $roomConflict = $rb->get()->getRowArray();
         if ($roomConflict) {
             return ['ok' => false, 'message' => "Bentrok Ruang/Bengkel! {$ruang} sudah dipakai pada jam ke-{$roomConflict['id_slot_mulai']}–{$roomConflict['id_slot_selesai']}."];
         }
 
         // Validasi anti-bentrok rombel
-        $rombelConflict = $this->db->table('siakad_jadwal')
+        $rmb = $this->db->table('siakad_jadwal')
             ->where('id_tahun_ajaran', $taId)
             ->where('hari', $hari)
             ->where('id_rombel', $rombel)
             ->where('id_slot_mulai <=', $end)
-            ->where('id_slot_selesai >=', $start)
-            ->get()->getRowArray();
+            ->where('id_slot_selesai >=', $start);
+        if ($editId > 0) {
+            $rmb->where('id !=', $editId);
+        }
+        $rombelConflict = $rmb->get()->getRowArray();
         if ($rombelConflict) {
             return ['ok' => false, 'message' => 'Bentrok Rombel! Kelas tersebut sudah memiliki jadwal pada jam yang sama.'];
         }
 
-        $this->db->table('siakad_jadwal')->insert([
+        $rowPayload = [
             'id_tahun_ajaran' => $taId,
             'hari'            => $hari,
             'id_slot_mulai'   => $start,
@@ -77,22 +87,57 @@ class SiakadService
             'id_mapel'        => (int) $data['id_mapel'],
             'id_guru'         => $guruId,
             'ruang_bengkel'   => $ruang,
-        ]);
+        ];
 
+        if ($editId > 0) {
+            $this->db->table('siakad_jadwal')->where('id', $editId)->update($rowPayload);
+            return ['ok' => true, 'id' => $editId, 'updated' => true];
+        }
+
+        $this->db->table('siakad_jadwal')->insert($rowPayload);
         return ['ok' => true, 'id' => (int) $this->db->insertID()];
     }
 
     public function syncPklPeriod(array $pklData, int $actorUserId): int
     {
-        $taId   = (int) ($pklData['id_tahun_ajaran'] ?? $this->auth->activeTahunAjaran()['id']);
-        $rombel = ! empty($pklData['id_rombel']) ? (int) $pklData['id_rombel'] : null;
+        $editId  = (int) ($pklData['id'] ?? 0);
+        $taId    = (int) ($pklData['id_tahun_ajaran'] ?? $this->auth->activeTahunAjaran()['id']);
+        $rombel  = ! empty($pklData['id_rombel']) ? (int) $pklData['id_rombel'] : null;
         $tingkat = ! empty($pklData['tingkat']) ? (string) $pklData['tingkat'] : null;
-        $mulai  = (string) $pklData['tanggal_mulai'];
+        $mulai   = (string) $pklData['tanggal_mulai'];
         $selesai = (string) $pklData['tanggal_selesai'];
+        $nama    = trim((string) $pklData['nama_kegiatan']);
+
+        if ($editId > 0) {
+            $old = $this->db->table('siakad_kalender_pkl')->where('id', $editId)->get()->getRowArray();
+            $this->db->table('siakad_kalender_pkl')->where('id', $editId)->update([
+                'nama_kegiatan'   => $nama,
+                'id_rombel'       => $rombel,
+                'tingkat'         => $tingkat,
+                'tanggal_mulai'   => $mulai,
+                'tanggal_selesai' => $selesai,
+                'lokasi_dudi'     => trim((string) ($pklData['lokasi_dudi'] ?? '')),
+            ]);
+            if ($old) {
+                $this->db->table('hari_libur')
+                    ->where('id_tahun_ajaran', $taId)
+                    ->where('tipe', 'pkl')
+                    ->where('keterangan', 'PKL: ' . (string) $old['nama_kegiatan'])
+                    ->where('tanggal_mulai', (string) $old['tanggal_mulai'])
+                    ->update([
+                        'tanggal_mulai'   => $mulai,
+                        'tanggal_selesai' => $selesai,
+                        'keterangan'      => 'PKL: ' . $nama,
+                        'id_rombel'       => $rombel,
+                        'tingkat'         => $tingkat,
+                    ]);
+            }
+            return $editId;
+        }
 
         $this->db->table('siakad_kalender_pkl')->insert([
             'id_tahun_ajaran' => $taId,
-            'nama_kegiatan'   => trim((string) $pklData['nama_kegiatan']),
+            'nama_kegiatan'   => $nama,
             'id_rombel'       => $rombel,
             'tingkat'         => $tingkat,
             'tanggal_mulai'   => $mulai,
@@ -107,7 +152,7 @@ class SiakadService
             'id_tahun_ajaran' => $taId,
             'tanggal_mulai'   => $mulai,
             'tanggal_selesai' => $selesai,
-            'keterangan'      => 'PKL: ' . trim((string) $pklData['nama_kegiatan']),
+            'keterangan'      => 'PKL: ' . $nama,
             'tipe'            => 'pkl',
             'id_rombel'       => $rombel,
             'tingkat'         => $tingkat,

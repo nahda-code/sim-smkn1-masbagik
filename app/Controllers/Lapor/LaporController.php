@@ -50,9 +50,11 @@ class LaporController extends BaseSimController
 
     public function store()
     {
+        $id       = (int) $this->request->getPost('id');
         $siswaId  = (int) $this->request->getPost('id_siswa');
         $masterId = (int) $this->request->getPost('id_master_pelanggaran');
         $krono    = trim((string) $this->request->getPost('kronologi'));
+        $userId   = (int) ($this->auth->currentUser()['id'] ?? 0);
 
         if ($siswaId <= 0 || $masterId <= 0 || $krono === '') {
             return redirect()->back()->with('error', 'Siswa, jenis pelanggaran, dan kronologi wajib diisi.');
@@ -68,6 +70,29 @@ class LaporController extends BaseSimController
             }
         }
 
+        if ($id > 0) {
+            $existing = $this->db->table('bk_pelanggaran')->where('id', $id)->get()->getRowArray();
+            if (! $existing || (int) $existing['pelapor_user_id'] !== $userId || $existing['status_validasi'] !== 'pending') {
+                return redirect()->back()->with('error', 'Hanya laporan milik Anda yang masih berstatus pending yang dapat diedit.');
+            }
+            $master = $this->db->table('bk_master_pelanggaran')->where('id', $masterId)->get()->getRowArray();
+            if (! $master) {
+                return redirect()->back()->with('error', 'Jenis pelanggaran tidak valid.');
+            }
+            $upd = [
+                'id_siswa'              => $siswaId,
+                'id_master_pelanggaran' => $masterId,
+                'poin_snapshot'         => (int) $master['poin'],
+                'kategori_snapshot'     => (string) $master['kategori'],
+                'kronologi'             => $krono,
+            ];
+            if ($fotoPath !== null) {
+                $upd['foto_bukti'] = $fotoPath;
+            }
+            $this->db->table('bk_pelanggaran')->where('id', $id)->update($upd);
+            return redirect()->to(site_url('lapor'))->with('success', 'Laporan pelanggaran pending berhasil diperbarui.');
+        }
+
         $svc = new BkService($this->db);
         $svc->submitReport([
             'id_siswa'              => $siswaId,
@@ -75,7 +100,7 @@ class LaporController extends BaseSimController
             'kronologi'             => $krono,
             'foto_bukti'            => $fotoPath,
             'sumber'                => 'lapor_guru',
-        ], (int) ($this->auth->currentUser()['id'] ?? 0));
+        ], $userId);
 
         return redirect()->to(site_url('lapor'))->with('success', 'Laporan pelanggaran terkirim ke antrean validasi (WA otomatis aktif untuk kategori Berat).');
     }

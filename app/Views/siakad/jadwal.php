@@ -6,11 +6,11 @@
     <div class="sim-card h-100">
       <div class="sim-card-header">
         <h2 class="sim-card-title"><i class="bi bi-calendar3 text-primary"></i> Jadwal Pelajaran (Validasi Anti-Bentrok)</h2>
-        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalJadwal"><i class="bi bi-plus-lg"></i> Tambah Jadwal</button>
+        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalJadwal" data-sim-title="Tambah Jadwal (Anti-Bentrok Guru &amp; Lab)"><i class="bi bi-plus-lg"></i> Tambah Jadwal</button>
       </div>
       <div class="sim-table-wrap">
         <table class="sim-table" data-sim-dt>
-          <thead><tr><th>Hari</th><th>Jam</th><th>Rombel</th><th>Mapel &amp; Guru</th><th>Ruang / Bengkel</th></tr></thead>
+          <thead><tr><th>Hari</th><th>Jam</th><th>Rombel</th><th>Mapel &amp; Guru</th><th>Ruang / Bengkel</th><th class="text-end" data-nosort="1">Edit</th></tr></thead>
           <tbody>
             <?php $days = [1=>'Senin',2=>'Selasa',3=>'Rabu',4=>'Kamis',5=>'Jumat',6=>'Sabtu']; ?>
             <?php foreach (($rows ?? []) as $r): ?>
@@ -20,6 +20,18 @@
                 <td class="fw-bold"><?= esc($r['nama_rombel']) ?></td>
                 <td><div class="fw-semibold"><?= esc($r['nama_mapel']) ?></div><div class="small text-muted"><?= esc($r['nama_guru']) ?></div></td>
                 <td><span class="sim-badge sim-badge-slate"><?= esc($r['ruang_bengkel']) ?></span></td>
+                <td class="text-end">
+                  <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Jadwal"
+                    data-sim-edit="#modalJadwal" data-sim-title="Edit Jadwal (Anti-Bentrok)"
+                    data-sim-values="<?= esc(json_encode([
+                        'id' => (int) $r['id'], 'hari' => (int) $r['hari'],
+                        'id_slot_mulai' => (int) $r['id_slot_mulai'], 'id_slot_selesai' => (int) $r['id_slot_selesai'],
+                        'id_rombel' => (int) $r['id_rombel'], 'id_mapel' => (int) $r['id_mapel'],
+                        'id_guru' => (int) $r['id_guru'], 'ruang_bengkel' => $r['ruang_bengkel'],
+                    ]), 'attr') ?>">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                </td>
               </tr>
             <?php endforeach; ?>
           </tbody>
@@ -32,7 +44,7 @@
     <div class="sim-card h-100">
       <div class="sim-card-header">
         <h2 class="sim-card-title"><i class="bi bi-briefcase text-success"></i> Kalender PKL (Auto-Sync E-Presensi)</h2>
-        <button type="button" class="btn-sim btn-soft-emerald btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalPkl"><i class="bi bi-plus-lg"></i> Tambah PKL</button>
+        <button type="button" class="btn-sim btn-soft-emerald btn-sim-sm" data-sim-create="#modalPkl" data-sim-title="Tetapkan Periode PKL (Auto-Sync)"><i class="bi bi-plus-lg"></i> Tambah PKL</button>
       </div>
       <div class="sim-card-body d-flex flex-column gap-2">
         <div class="small text-muted mb-2">Periode PKL otomatis tersinkron ke <code>hari_libur</code> khusus rombel terkait sehingga kelas non-PKL tetap aktif seperti biasa.</div>
@@ -43,7 +55,19 @@
             <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
               <div class="d-flex justify-content-between align-items-center mb-1">
                 <div class="fw-bold small"><?= esc($p['nama_kegiatan']) ?></div>
-                <span class="sim-badge sim-badge-indigo"><?= esc($p['nama_rombel'] ?? 'Semua') ?></span>
+                <div class="d-flex align-items-center gap-1">
+                  <span class="sim-badge sim-badge-indigo"><?= esc($p['nama_rombel'] ?? 'Semua') ?></span>
+                  <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Periode PKL"
+                    data-sim-edit="#modalPkl" data-sim-title="Edit Periode PKL"
+                    data-sim-values="<?= esc(json_encode([
+                        'id' => (int) $p['id'], 'nama_kegiatan' => $p['nama_kegiatan'],
+                        'id_rombel' => (string) ($p['id_rombel'] ?? ''),
+                        'tanggal_mulai' => $p['tanggal_mulai'], 'tanggal_selesai' => $p['tanggal_selesai'],
+                        'lokasi_dudi' => $p['lokasi_dudi'] ?? '',
+                    ]), 'attr') ?>">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                </div>
               </div>
               <div class="font-mono-code small text-muted"><?= esc($p['tanggal_mulai']) ?> s.d <?= esc($p['tanggal_selesai']) ?></div>
               <div class="small text-muted"><?= esc($p['lokasi_dudi'] ?? '-') ?></div>
@@ -93,10 +117,11 @@
 </div>
 <?php endif; ?>
 
-<!-- Modal Tambah Jadwal -->
+<!-- Modal Tambah / Edit Jadwal -->
 <div class="modal fade" id="modalJadwal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('siakad/jadwal/store') ?>" method="post">
     <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Jadwal (Anti-Bentrok Guru &amp; Lab)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="row g-2 mb-3">
@@ -116,10 +141,11 @@
   </form>
 </div></div></div>
 
-<!-- Modal Tambah PKL -->
+<!-- Modal Tambah / Edit PKL -->
 <div class="modal fade" id="modalPkl" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('siakad/pkl/store') ?>" method="post">
     <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tetapkan Periode PKL (Auto-Sync)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="mb-3"><label class="form-label">Nama Kegiatan PKL</label><input type="text" name="nama_kegiatan" class="form-control" placeholder="PKL Gelombang 1" required></div>

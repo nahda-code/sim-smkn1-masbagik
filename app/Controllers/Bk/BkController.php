@@ -166,9 +166,27 @@ class BkController extends BaseSimController
         return redirect()->to(site_url('bk'))->with('success', "Surat Panggilan {$res['nomor_surat']} PDF diterbitkan & diantrekan ke WA Orang Tua.");
     }
 
+    public function storeAmbang()
+    {
+        $id      = (int) $this->request->getPost('id');
+        $nama    = trim((string) $this->request->getPost('nama_ambang'));
+        $minPoin = max(1, (int) $this->request->getPost('min_poin'));
+        $tindak  = trim((string) $this->request->getPost('tindakan'));
+        if ($id <= 0 || $nama === '' || $tindak === '') {
+            return redirect()->back()->with('error', 'Nama ambang, minimal poin, dan tindakan wajib diisi.');
+        }
+        $this->db->table('bk_aturan_ambang')->where('id', $id)->update([
+            'nama_ambang' => $nama,
+            'min_poin'    => $minPoin,
+            'tindakan'    => $tindak,
+        ]);
+        return redirect()->to(site_url('bk'))->with('success', "Aturan {$nama} ({$minPoin}+ poin) diperbarui.");
+    }
+
     public function storePrestasi()
     {
         $taId    = (int) $this->auth->activeTahunAjaran()['id'];
+        $id      = (int) $this->request->getPost('id');
         $siswaId = (int) $this->request->getPost('id_siswa');
         $nama    = trim((string) $this->request->getPost('nama_prestasi'));
         if ($siswaId <= 0 || $nama === '') {
@@ -187,6 +205,29 @@ class BkController extends BaseSimController
 
         $canAutoVerify = $this->auth->hasAnyRole(['admin', 'kesiswaan', 'bk']);
         $userId        = (int) ($this->auth->currentUser()['id'] ?? 0);
+
+        if ($id > 0) {
+            $existing = $this->db->table('bk_prestasi')->where('id', $id)->get()->getRowArray();
+            if (! $existing) {
+                return redirect()->back()->with('error', 'Data prestasi tidak ditemukan.');
+            }
+            if (! $canAutoVerify && (int) ($existing['input_by'] ?? 0) !== $userId) {
+                return $this->denyForbidden('Anda hanya dapat mengubah usulan prestasi milik Anda.');
+            }
+            $upd = [
+                'id_siswa'       => $siswaId,
+                'nama_prestasi'  => $nama,
+                'tingkat'        => (string) ($this->request->getPost('tingkat') ?: $existing['tingkat']),
+                'peringkat'      => (string) ($this->request->getPost('peringkat') ?: $existing['peringkat']),
+                'tanggal'        => (string) ($this->request->getPost('tanggal') ?: $existing['tanggal']),
+                'poin_apresiasi' => max(0, min(100, (int) ($this->request->getPost('poin_apresiasi') ?: 20))),
+            ];
+            if ($filePath !== null) {
+                $upd['file_piagam'] = $filePath;
+            }
+            $this->db->table('bk_prestasi')->where('id', $id)->update($upd);
+            return redirect()->to(site_url('bk'))->with('success', 'Data prestasi siswa berhasil diperbarui.');
+        }
 
         $this->db->table('bk_prestasi')->insert([
             'id_tahun_ajaran'   => $taId,
@@ -239,20 +280,29 @@ class BkController extends BaseSimController
         if (! $this->auth->can('bk.konseling_private')) {
             return $this->denyForbidden('Hanya Guru BK yang berhak mencatat konseling psikologis.');
         }
-        $taId = (int) $this->auth->activeTahunAjaran()['id'];
-        $this->db->table('bk_konseling')->insert([
-            'id_tahun_ajaran'           => $taId,
-            'id_siswa'                  => (int) $this->request->getPost('id_siswa'),
+        $taId    = (int) $this->auth->activeTahunAjaran()['id'];
+        $id      = (int) $this->request->getPost('id');
+        $siswaId = (int) $this->request->getPost('id_siswa');
+        $payload = [
+            'id_siswa'                  => $siswaId,
             'tanggal'                   => (string) ($this->request->getPost('tanggal') ?: date('Y-m-d')),
             'topik'                     => trim((string) $this->request->getPost('topik')),
             'catatan_privat_psikologis' => trim((string) $this->request->getPost('catatan_privat_psikologis')),
             'tindak_lanjut'             => trim((string) $this->request->getPost('tindak_lanjut')),
-            'status'                    => 'selesai',
-            'bk_user_id'                => (int) ($this->auth->currentUser()['id'] ?? 0),
-            'created_at'                => date('Y-m-d H:i:s'),
+        ];
+        if ($id > 0) {
+            $this->db->table('bk_konseling')->where('id', $id)->update($payload);
+            return redirect()->to(site_url('bk/konseling'))->with('success', 'Catatan sesi konseling privat berhasil diperbarui.');
+        }
+
+        $this->db->table('bk_konseling')->insert($payload + [
+            'id_tahun_ajaran' => $taId,
+            'status'          => 'selesai',
+            'bk_user_id'      => (int) ($this->auth->currentUser()['id'] ?? 0),
+            'created_at'      => date('Y-m-d H:i:s'),
         ]);
         $this->db->table('bk_pelanggaran')
-            ->where('id_siswa', (int) $this->request->getPost('id_siswa'))
+            ->where('id_siswa', $siswaId)
             ->where('id_tahun_ajaran', $taId)
             ->where('status_validasi', 'valid')
             ->update(['status_penanganan' => 'selesai']);

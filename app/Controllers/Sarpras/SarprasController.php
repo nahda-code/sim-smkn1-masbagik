@@ -93,6 +93,7 @@ class SarprasController extends BaseSimController
 
     public function storeBarang()
     {
+        $id     = (int) $this->request->getPost('id');
         $mode   = (string) ($this->request->getPost('mode') ?: 'sarpras');
         $unitId = (int) $this->request->getPost('id_unit');
         $kode   = strtoupper(trim((string) $this->request->getPost('kode_barcode')));
@@ -106,8 +107,36 @@ class SarprasController extends BaseSimController
         if ($allowed !== null) {
             $unit = $this->db->table('aset_unit')->where('id', $unitId)->get()->getRowArray();
             if (! $unit || ! in_array((string) $unit['jenis'], $allowed, true)) {
-                return redirect()->back()->with('error', 'Anda tidak berwenang menambah aset pada unit tersebut.');
+                return redirect()->back()->with('error', 'Anda tidak berwenang mengelola aset pada unit tersebut.');
             }
+        }
+
+        if ($id > 0) {
+            $existing = $this->db->table('aset_barang b')
+                ->select('b.*, u.jenis AS jenis_unit')
+                ->join('aset_unit u', 'u.id = b.id_unit', 'left')
+                ->where('b.id', $id)
+                ->get()->getRowArray();
+            if (! $existing) {
+                return redirect()->back()->with('error', 'Data aset/buku tidak ditemukan.');
+            }
+            if ($allowed !== null && ! in_array((string) ($existing['jenis_unit'] ?? ''), $allowed, true)) {
+                return redirect()->back()->with('error', 'Anda tidak berwenang mengubah aset lintas unit.');
+            }
+            $delta = $stok - (int) $existing['stok_total'];
+            $newTersedia = max(0, min($stok, (int) $existing['stok_tersedia'] + $delta));
+            $newBaik     = max(0, min($stok, (int) $existing['kondisi_baik'] + $delta));
+            $this->db->table('aset_barang')->where('id', $id)->update([
+                'id_unit'       => $unitId,
+                'kode_barcode'  => $kode,
+                'nama_barang'   => $nama,
+                'kategori'      => trim((string) $this->request->getPost('kategori')),
+                'stok_total'    => $stok,
+                'stok_tersedia' => $newTersedia,
+                'kondisi_baik'  => $newBaik,
+                'lokasi_rak'    => trim((string) $this->request->getPost('lokasi_rak')),
+            ]);
+            return redirect()->to(site_url($mode === 'perpus' ? 'perpus' : 'sarpras'))->with('success', "Aset/Buku {$kode} berhasil diperbarui.");
         }
 
         $this->db->table('aset_barang')->insert([

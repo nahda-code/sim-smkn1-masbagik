@@ -71,6 +71,7 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('bk/validasi', 'Bk\BkController::validasi', ['filter' => 'role:admin,kesiswaan,bk,wali_kelas']);
     $routes->post('bk/validasi/decide/(:num)', 'Bk\BkController::decideValidasi/$1', ['filter' => 'role:admin,kesiswaan,bk,wali_kelas']);
     $routes->get('bk', 'Bk\BkController::index', ['filter' => 'role:admin,kesiswaan,bk,wali_kelas,guru_wali']);
+    $routes->post('bk/ambang/store', 'Bk\BkController::storeAmbang', ['filter' => 'role:admin,kesiswaan,bk']);
     $routes->post('bk/surat/generate', 'Bk\BkController::generateSurat', ['filter' => 'role:admin,kesiswaan,bk']);
     $routes->post('bk/prestasi/store', 'Bk\BkController::storePrestasi', ['filter' => 'role:admin,kesiswaan,bk,guru']);
     $routes->get('bk/konseling', 'Bk\BkController::konseling', ['filter' => 'role:bk']);

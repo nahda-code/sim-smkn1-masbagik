@@ -430,8 +430,72 @@
     render();
   }
 
+  // =========================================================================
+  // 5. UNIVERSAL DECLARATIVE EDIT / CREATE MODAL HELPER (SimEditModal)
+  // =========================================================================
+  const SimEditModal = {
+    open(selector, title, values, isCreate) {
+      const modalEl = typeof selector === 'string' ? document.querySelector(selector) : selector;
+      if (!modalEl) return;
+      const form = modalEl.querySelector('form');
+      if (form) {
+        form.reset();
+        const idField = form.querySelector('input[name="id"]');
+        if (idField) idField.value = '';
+        form.querySelectorAll('input[type="checkbox"]').forEach((cb) => { cb.checked = false; });
+        form.querySelectorAll('[data-req-create]').forEach((el) => {
+          if (isCreate) el.setAttribute('required', 'required');
+          else el.removeAttribute('required');
+        });
+      }
+      const titleEl = modalEl.querySelector('.modal-title');
+      if (titleEl && title) titleEl.textContent = title;
+
+      if (form && values && typeof values === 'object') {
+        Object.keys(values).forEach((key) => {
+          const val = values[key];
+          if (Array.isArray(val)) {
+            const cbs = form.querySelectorAll('input[name="' + key + '[]"], input[name="' + key + '"]');
+            cbs.forEach((cb) => { cb.checked = val.includes(cb.value); });
+            return;
+          }
+          const el = form.querySelector('[name="' + key + '"]');
+          if (!el) return;
+          if (el.type === 'checkbox') {
+            el.checked = val === true || val === 1 || val === '1';
+          } else if (el.type !== 'file') {
+            el.value = val ?? '';
+          }
+        });
+      }
+
+      if (global.bootstrap && global.bootstrap.Modal) {
+        global.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    },
+  };
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('click', (e) => {
+      const editBtn = e.target && e.target.closest ? e.target.closest('[data-sim-edit]') : null;
+      if (editBtn) {
+        e.preventDefault();
+        let vals = {};
+        try { vals = JSON.parse(editBtn.getAttribute('data-sim-values') || '{}'); } catch (_) {}
+        SimEditModal.open(editBtn.getAttribute('data-sim-edit'), editBtn.getAttribute('data-sim-title') || 'Edit Data', vals, false);
+        return;
+      }
+      const createBtn = e.target && e.target.closest ? e.target.closest('[data-sim-create]') : null;
+      if (createBtn) {
+        e.preventDefault();
+        SimEditModal.open(createBtn.getAttribute('data-sim-create'), createBtn.getAttribute('data-sim-title') || 'Tambah Data', null, true);
+      }
+    });
+  }
+
   global.Swal = Swal;
   global.JsBarcode = JsBarcode;
   global.QRCode = QRCode;
+  global.SimEditModal = SimEditModal;
   global.SimDataTable = { init: initDataTable, initAll: () => document.querySelectorAll('table[data-sim-dt]').forEach(initDataTable) };
 })(window);

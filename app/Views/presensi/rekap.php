@@ -62,7 +62,7 @@
     <div class="sim-card-header"><h2 class="sim-card-title"><i class="bi bi-clock-history text-primary"></i> Log Harian Presensi</h2></div>
     <div class="sim-table-wrap">
       <table class="sim-table" data-sim-dt>
-        <thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Metode</th><th>Status</th></tr></thead>
+        <thead><tr><th>Tanggal</th><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Metode</th><th>Status</th><th class="text-end" data-nosort="1">Edit</th></tr></thead>
         <tbody>
           <?php foreach (($logs ?? []) as $l): ?>
             <tr>
@@ -73,6 +73,13 @@
               <td class="font-mono-code"><?= esc($l['jam_pulang'] ?? '-') ?></td>
               <td><span class="sim-badge sim-badge-slate"><?= esc($l['metode_scan']) ?></span></td>
               <td><span class="sim-badge <?= sim_badge_class((string) $l['status']) ?>"><?= esc($l['status']) ?></span></td>
+              <td class="text-end">
+                <button type="button" class="btn-icon-sm btn-soft-amber" title="Koreksi / Edit Status Beraudit"
+                  data-sim-edit="#modalKoreksi" data-sim-title="Edit Presensi Beraudit — <?= esc($l['nama']) ?>"
+                  data-sim-values="<?= esc(json_encode(['id_siswa' => (int) $l['id_siswa'], 'tanggal' => $l['tanggal'], 'status' => $l['status']]), 'attr') ?>">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+              </td>
             </tr>
           <?php endforeach; ?>
         </tbody>

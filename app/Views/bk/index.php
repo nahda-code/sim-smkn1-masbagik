@@ -1,6 +1,7 @@
 <?= $this->extend('layouts/main') ?>
 
 <?= $this->section('content') ?>
+<?php $canManageBk = isset($auth) && $auth->hasAnyRole(['admin', 'kesiswaan', 'bk'], $authUser ?? null); ?>
 <!-- Ambang Poin Dinamis -->
 <div class="row g-3 mb-4">
   <?php
@@ -8,8 +9,17 @@
   foreach (($ambangs ?? []) as $i => $a): ?>
     <div class="col-md-4">
       <div class="sim-kpi-card">
-        <div>
-          <div class="sim-kpi-label"><?= esc($a['nama_ambang']) ?></div>
+        <div class="flex-grow-1 min-w-0">
+          <div class="d-flex align-items-center justify-content-between gap-2">
+            <div class="sim-kpi-label"><?= esc($a['nama_ambang']) ?></div>
+            <?php if ($canManageBk): ?>
+              <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Aturan Ambang"
+                data-sim-edit="#modalAmbang" data-sim-title="Edit Aturan Ambang Poin BK"
+                data-sim-values="<?= esc(json_encode(['id' => (int) $a['id'], 'nama_ambang' => $a['nama_ambang'], 'min_poin' => (int) $a['min_poin'], 'tindakan' => $a['tindakan']]), 'attr') ?>">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+            <?php endif; ?>
+          </div>
           <div class="sim-kpi-value"><?= (int) $a['min_poin'] ?>+ Poin</div>
           <div class="sim-kpi-sub"><?= esc($a['tindakan']) ?></div>
         </div>
@@ -26,7 +36,7 @@
         <h2 class="sim-card-title"><i class="bi bi-heart-pulse text-danger"></i> Akumulasi Poin Valid &amp; Aksi Pembinaan BK</h2>
         <div class="sim-btn-cluster">
           <a href="<?= site_url('bk/validasi') ?>" class="btn-sim btn-soft-amber btn-sim-sm"><i class="bi bi-patch-check"></i> Antrean Validasi</a>
-          <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalPrestasi"><i class="bi bi-trophy"></i> + Prestasi</button>
+          <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalPrestasi" data-sim-title="Catat Prestasi &amp; Piagam Siswa"><i class="bi bi-trophy"></i> + Prestasi</button>
         </div>
       </div>
       <div class="sim-table-wrap">
@@ -94,11 +104,22 @@
               <div class="fw-bold small"><?= esc($pr['nama_siswa']) ?> <span class="sim-badge sim-badge-emerald">+<?= (int) $pr['poin_apresiasi'] ?></span></div>
               <div class="small text-muted"><?= esc($pr['nama_prestasi']) ?> • <?= esc($pr['tingkat']) ?></div>
             </div>
-            <?php if (! empty($pr['file_piagam'])): ?>
-              <a href="<?= site_url('files/' . $pr['file_piagam']) ?>" target="_blank" class="btn-sim btn-soft-amber btn-sim-sm"><i class="bi bi-award"></i> Piagam</a>
-            <?php else: ?>
-              <span class="sim-badge sim-badge-indigo"><?= esc($pr['peringkat']) ?></span>
-            <?php endif; ?>
+            <div class="d-flex align-items-center gap-1 flex-shrink-0">
+              <?php if (! empty($pr['file_piagam'])): ?>
+                <a href="<?= site_url('files/' . $pr['file_piagam']) ?>" target="_blank" class="btn-sim btn-soft-amber btn-sim-sm"><i class="bi bi-award"></i> Piagam</a>
+              <?php else: ?>
+                <span class="sim-badge sim-badge-indigo"><?= esc($pr['peringkat']) ?></span>
+              <?php endif; ?>
+              <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Prestasi"
+                data-sim-edit="#modalPrestasi" data-sim-title="Edit Prestasi Siswa"
+                data-sim-values="<?= esc(json_encode([
+                    'id' => (int) $pr['id'], 'id_siswa' => (int) $pr['id_siswa'],
+                    'nama_prestasi' => $pr['nama_prestasi'], 'tingkat' => $pr['tingkat'],
+                    'peringkat' => $pr['peringkat'], 'poin_apresiasi' => (int) $pr['poin_apresiasi'],
+                ]), 'attr') ?>">
+                <i class="bi bi-pencil-square"></i>
+              </button>
+            </div>
           </div>
         <?php endforeach; ?>
       </div>
@@ -106,10 +127,28 @@
   </div>
 </div>
 
+<!-- Modal Edit Ambang Poin BK -->
+<div class="modal fade" id="modalAmbang" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
+  <form action="<?= site_url('bk/ambang/store') ?>" method="post">
+    <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
+    <div class="modal-header"><h5 class="modal-title fw-bold">Edit Aturan Ambang Poin BK</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="row g-2 mb-3">
+        <div class="col-8"><label class="form-label">Nama Ambang</label><input type="text" name="nama_ambang" class="form-control" required></div>
+        <div class="col-4"><label class="form-label">Min. Poin</label><input type="number" name="min_poin" class="form-control" min="1" required></div>
+      </div>
+      <div class="mb-2"><label class="form-label">Tindakan Otomatis / Pembinaan</label><textarea name="tindakan" rows="2" class="form-control" required></textarea></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-primary">Simpan Ambang</button></div>
+  </form>
+</div></div></div>
+
 <!-- Modal Prestasi -->
 <div class="modal fade" id="modalPrestasi" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('bk/prestasi/store') ?>" method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Catat Prestasi &amp; Piagam Siswa</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="mb-3">
@@ -124,7 +163,7 @@
         <div class="col-4"><label class="form-label">Peringkat</label><input type="text" name="peringkat" class="form-control" value="Juara 1"></div>
         <div class="col-4"><label class="form-label">Poin Apresiasi</label><input type="number" name="poin_apresiasi" class="form-control" value="40"></div>
       </div>
-      <div class="mb-2"><label class="form-label">Unggah Piagam (PDF/JPG)</label><input type="file" name="file_piagam" class="form-control" accept=".pdf,image/*"></div>
+      <div class="mb-2"><label class="form-label">Unggah Piagam (PDF/JPG — kosongkan saat edit jika tetap)</label><input type="file" name="file_piagam" class="form-control" accept=".pdf,image/*"></div>
     </div>
     <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-primary">Simpan Prestasi</button></div>
   </form>

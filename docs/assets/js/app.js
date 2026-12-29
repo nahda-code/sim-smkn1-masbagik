@@ -397,6 +397,361 @@
       Swal.fire({ toast: true, icon: 'success', title: 'RTL & Peningkatan Mutu disahkan Kepala Sekolah!' });
       render();
     },
+    editEntity(type, id) {
+      const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): edit dinonaktifkan.' }); return; }
+      if (type === 'konseling' && db.role !== 'bk') { Swal.fire({ icon: 'error', title: '403 Privat BK', text: 'Hanya Guru BK yang dapat mengubah catatan konseling.' }); return; }
+
+      const specs = {
+        siswa: () => {
+          const item = db.siswas.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Data Siswa',
+            fields: [
+              { name: 'nis', label: 'NIS (Kode Scan)', value: item.nis },
+              { name: 'nisn', label: 'NISN', value: item.nisn },
+              { name: 'nama', label: 'Nama Lengkap', value: item.nama },
+              { name: 'id_rombel', label: 'Rombel', type: 'select', value: String(item.id_rombel), options: db.rombels.map((r) => [String(r.id), r.nama]) },
+              { name: 'guru_wali', label: 'Guru Wali', type: 'select', value: item.guru_wali, options: db.gurus.filter((g) => g.jenis === 'Guru').map((g) => [g.nama, g.nama]) },
+              { name: 'no_wa', label: 'No. WA Orang Tua', value: item.no_wa },
+            ],
+            apply: (v) => {
+              item.nis = v.nis.trim() || item.nis;
+              item.nisn = v.nisn.trim() || item.nisn;
+              item.nama = v.nama.trim() || item.nama;
+              const rb = db.rombels.find((r) => String(r.id) === v.id_rombel);
+              if (rb) { item.id_rombel = rb.id; item.rombel = rb.nama; item.jurusan = rb.jurusan; }
+              item.guru_wali = v.guru_wali;
+              const gw = db.gurus.find((g) => g.nama === v.guru_wali);
+              if (gw) item.id_guru_wali = gw.id;
+              item.no_wa = v.no_wa.trim();
+            },
+          };
+        },
+        guru: () => {
+          const item = db.gurus.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Data Guru / Staf',
+            fields: [
+              { name: 'nip', label: 'NIP / ID Pegawai', value: item.nip },
+              { name: 'nama', label: 'Nama Lengkap & Gelar', value: item.nama },
+              { name: 'jenis', label: 'Kategori', type: 'select', value: item.jenis, options: [['Guru', 'Guru (Emerald)'], ['Staf', 'Staf (Slate)']] },
+              { name: 'jabatan', label: 'Jabatan / Tugas', value: item.jabatan },
+              { name: 'no_wa', label: 'No. WhatsApp', value: item.no_wa },
+            ],
+            apply: (v) => {
+              item.nip = v.nip.trim() || item.nip;
+              item.nama = v.nama.trim() || item.nama;
+              item.jenis = v.jenis;
+              item.jabatan = v.jabatan.trim();
+              item.no_wa = v.no_wa.trim();
+            },
+          };
+        },
+        rombel: () => {
+          const item = db.rombels.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Rombel & Wali Kelas',
+            fields: [
+              { name: 'nama', label: 'Nama Rombel', value: item.nama },
+              { name: 'tingkat', label: 'Tingkat', type: 'select', value: item.tingkat, options: [['X', 'Kelas X'], ['XI', 'Kelas XI'], ['XII', 'Kelas XII']] },
+              { name: 'jurusan', label: 'Jurusan', value: item.jurusan },
+              { name: 'wali', label: 'Wali Kelas', type: 'select', value: item.wali, options: db.gurus.filter((g) => g.jenis === 'Guru').map((g) => [g.nama, g.nama]) },
+            ],
+            apply: (v) => {
+              const oldNama = item.nama;
+              item.nama = v.nama.trim() || item.nama;
+              item.tingkat = v.tingkat;
+              item.jurusan = v.jurusan.trim() || item.jurusan;
+              item.wali = v.wali;
+              db.siswas.forEach((s) => { if (s.id_rombel === item.id || s.rombel === oldNama) { s.rombel = item.nama; s.jurusan = item.jurusan; } });
+            },
+          };
+        },
+        presensi: () => {
+          const item = db.presensi.find((x) => x.id === id);
+          if (!item) return null;
+          const s = db.siswas.find((x) => x.id === item.id_siswa) || {};
+          return {
+            title: 'Edit / Koreksi Presensi — ' + (s.nama || ''),
+            fields: [
+              { name: 'status', label: 'Status Kehadiran', type: 'select', value: item.status, options: ['Hadir', 'Terlambat', 'Sakit', 'Izin', 'Alfa'].map((x) => [x, x]) },
+              { name: 'jam_masuk', label: 'Jam Masuk (HH:MM)', value: item.jam_masuk || '' },
+              { name: 'jam_pulang', label: 'Jam Pulang (HH:MM)', value: item.jam_pulang || '' },
+            ],
+            apply: (v) => {
+              item.status = v.status;
+              item.jam_masuk = v.jam_masuk.trim();
+              item.jam_pulang = v.jam_pulang.trim();
+              item.metode = 'koreksi_manual';
+            },
+          };
+        },
+        pelanggaran: () => {
+          const item = db.pelanggarans.find((x) => x.id === id);
+          if (!item || item.status !== 'pending') return null;
+          return {
+            title: 'Edit Laporan Pelanggaran (Pending)',
+            fields: [
+              { name: 'id_master', label: 'Jenis Pelanggaran', type: 'select', value: String(item.id_master), options: db.masterPelanggaran.map((m) => [String(m.id), `[${m.kategori} • ${m.poin}] ${m.nama}`]) },
+              { name: 'kronologi', label: 'Kronologi Objektif', type: 'textarea', value: item.kronologi },
+            ],
+            apply: (v) => {
+              const m = db.masterPelanggaran.find((x) => String(x.id) === v.id_master);
+              if (m) { item.id_master = m.id; item.kategori = m.kategori; item.poin = m.poin; item.nama_plg = m.nama; }
+              item.kronologi = v.kronologi.trim() || item.kronologi;
+            },
+          };
+        },
+        konseling: () => {
+          const item = db.konselings.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Sesi Konseling Privat BK',
+            fields: [
+              { name: 'tanggal', label: 'Tanggal', type: 'date', value: item.tanggal },
+              { name: 'topik', label: 'Topik Konseling', value: item.topik },
+              { name: 'catatan_privat', label: 'Catatan Psikologis Privat', type: 'textarea', value: item.catatan_privat },
+              { name: 'tindak_lanjut', label: 'Tindak Lanjut', type: 'textarea', value: item.tindak_lanjut },
+            ],
+            apply: (v) => {
+              item.tanggal = v.tanggal || item.tanggal;
+              item.topik = v.topik.trim() || item.topik;
+              item.catatan_privat = v.catatan_privat.trim() || item.catatan_privat;
+              item.tindak_lanjut = v.tindak_lanjut.trim();
+            },
+          };
+        },
+        prestasi: () => {
+          const item = db.prestasis.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Prestasi Siswa',
+            fields: [
+              { name: 'nama', label: 'Nama Lomba / Prestasi', value: item.nama },
+              { name: 'tingkat', label: 'Tingkat', type: 'select', value: item.tingkat, options: ['Sekolah', 'Kabupaten', 'Provinsi', 'Nasional'].map((x) => [x, x]) },
+              { name: 'peringkat', label: 'Peringkat', value: item.peringkat },
+              { name: 'poin', label: 'Poin Apresiasi', type: 'number', value: String(item.poin) },
+            ],
+            apply: (v) => {
+              item.nama = v.nama.trim() || item.nama;
+              item.tingkat = v.tingkat;
+              item.peringkat = v.peringkat.trim() || item.peringkat;
+              item.poin = Math.max(0, parseInt(v.poin, 10) || item.poin);
+            },
+          };
+        },
+        aset: () => {
+          const item = db.asets.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: item.jenis === 'perpus' ? 'Edit Katalog Buku' : 'Edit Aset Bengkel / Sarpras',
+            fields: [
+              { name: 'kode', label: 'Kode Barcode', value: item.kode },
+              { name: 'nama', label: 'Nama Item / Judul Buku', value: item.nama },
+              { name: 'unit', label: 'Unit', value: item.unit },
+              { name: 'stok_total', label: 'Stok Total', type: 'number', value: String(item.stok_total) },
+              { name: 'rak', label: 'Lokasi Rak / Lemari', value: item.rak },
+            ],
+            apply: (v) => {
+              const newTot = Math.max(1, parseInt(v.stok_total, 10) || item.stok_total);
+              const delta = newTot - item.stok_total;
+              item.kode = v.kode.trim().toUpperCase() || item.kode;
+              item.nama = v.nama.trim() || item.nama;
+              item.unit = v.unit.trim() || item.unit;
+              item.stok_total = newTot;
+              item.stok_tersedia = Math.max(0, Math.min(newTot, item.stok_tersedia + delta));
+              item.rak = v.rak.trim();
+            },
+          };
+        },
+        jadwal: () => {
+          const item = db.jadwals.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Jadwal Pelajaran (Anti-Bentrok)',
+            fields: [
+              { name: 'jam_mulai', label: 'Jam Mulai', type: 'number', value: String(item.jam_mulai) },
+              { name: 'jam_selesai', label: 'Jam Selesai', type: 'number', value: String(item.jam_selesai) },
+              { name: 'mapel', label: 'Mata Pelajaran', value: item.mapel },
+              { name: 'guru', label: 'Guru Pengampu', type: 'select', value: item.guru, options: db.gurus.filter((g) => g.jenis === 'Guru').map((g) => [g.nama, g.nama]) },
+              { name: 'ruang', label: 'Ruang / Bengkel', value: item.ruang },
+            ],
+            apply: (v) => {
+              const st = Math.max(1, parseInt(v.jam_mulai, 10) || item.jam_mulai);
+              const en = Math.max(st, parseInt(v.jam_selesai, 10) || st);
+              const rg = v.ruang.trim() || item.ruang;
+              const conflict = db.jadwals.find((j) => j.id !== item.id && j.hari === item.hari && j.ruang.toLowerCase() === rg.toLowerCase() && j.jam_mulai <= en && j.jam_selesai >= st);
+              if (conflict) {
+                Swal.fire({ icon: 'error', title: 'Bentrok Ruang!', text: `${rg} sudah dipakai ${conflict.rombel} pada Jam ${conflict.jam_mulai}–${conflict.jam_selesai}.` });
+                return false;
+              }
+              item.jam_mulai = st;
+              item.jam_selesai = en;
+              item.mapel = v.mapel.trim() || item.mapel;
+              item.guru = v.guru;
+              item.ruang = rg;
+            },
+          };
+        },
+        jurnal: () => {
+          const item = db.jurnals.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Jurnal Mengajar',
+            fields: [
+              { name: 'tanggal', label: 'Tanggal', type: 'date', value: item.tanggal },
+              { name: 'materi', label: 'Materi ATP / Praktikum', type: 'textarea', value: item.materi },
+            ],
+            apply: (v) => {
+              item.tanggal = v.tanggal || item.tanggal;
+              item.materi = v.materi.trim() || item.materi;
+            },
+          };
+        },
+        perangkat: () => {
+          const item = db.perangkats.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Perangkat Ajar',
+            fields: [
+              { name: 'jenis', label: 'Jenis Dokumen', type: 'select', value: item.jenis, options: ['Modul Ajar', 'CP', 'ATP', 'Prota', 'Promes'].map((x) => [x, x]) },
+              { name: 'judul', label: 'Judul Perangkat Ajar', value: item.judul },
+              { name: 'catatan', label: 'Catatan', value: item.catatan || '' },
+            ],
+            apply: (v) => {
+              item.jenis = v.jenis;
+              item.judul = v.judul.trim() || item.judul;
+              item.catatan = v.catatan.trim();
+            },
+          };
+        },
+        supervisi: () => {
+          const item = db.supervisis.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Supervisi Akademik',
+            fields: [
+              { name: 'tanggal', label: 'Tanggal', type: 'date', value: item.tanggal },
+              { name: 'skor', label: 'Skor Akhir (0–100)', type: 'number', value: String(item.skor) },
+              { name: 'rekomendasi', label: 'Rekomendasi Pembinaan', type: 'textarea', value: item.rekomendasi },
+            ],
+            apply: (v) => {
+              const sk = Math.max(0, Math.min(100, parseFloat(v.skor) || item.skor));
+              item.tanggal = v.tanggal || item.tanggal;
+              item.skor = sk;
+              item.predikat = sk >= 90 ? 'Amat Baik' : (sk >= 78 ? 'Baik' : 'Cukup');
+              item.rekomendasi = v.rekomendasi.trim() || item.rekomendasi;
+            },
+          };
+        },
+        dokumen: () => {
+          const item = db.spmiDokumens.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Dokumen Kebijakan SPMI',
+            fields: [
+              { name: 'kategori', label: 'Kategori', type: 'select', value: item.kategori, options: ['KSP', 'SK', 'SOP', 'Lainnya'].map((x) => [x, x]) },
+              { name: 'nomor', label: 'Nomor Dokumen', value: item.nomor },
+              { name: 'judul', label: 'Judul Dokumen', value: item.judul },
+            ],
+            apply: (v) => {
+              item.kategori = v.kategori;
+              item.nomor = v.nomor.trim() || item.nomor;
+              item.judul = v.judul.trim() || item.judul;
+            },
+          };
+        },
+        rtl: () => {
+          const item = db.spmiRtls.find((x) => x.id === id);
+          if (!item) return null;
+          return {
+            title: 'Edit Temuan AMI & RTL SPMI',
+            fields: [
+              { name: 'temuan', label: 'Temuan Audit', type: 'textarea', value: item.temuan },
+              { name: 'rtl', label: 'Rencana Tindak Lanjut (RTL)', type: 'textarea', value: item.rtl },
+              { name: 'pic', label: 'PIC Penanggung Jawab', value: item.pic },
+              { name: 'tenggat', label: 'Tenggat', type: 'date', value: item.tenggat },
+            ],
+            apply: (v) => {
+              item.temuan = v.temuan.trim() || item.temuan;
+              item.rtl = v.rtl.trim() || item.rtl;
+              item.pic = v.pic.trim() || item.pic;
+              item.tenggat = v.tenggat || item.tenggat;
+            },
+          };
+        },
+      };
+
+      const spec = specs[type] ? specs[type]() : null;
+      if (!spec) return;
+      this._activeEditSpec = spec;
+
+      const titleEl = document.getElementById('demoEditTitle');
+      const bodyEl = document.getElementById('demoEditBody');
+      titleEl.textContent = spec.title;
+      bodyEl.innerHTML = '';
+
+      spec.fields.forEach((f) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'mb-3';
+        const lbl = document.createElement('label');
+        lbl.className = 'form-label';
+        lbl.textContent = f.label;
+        wrap.appendChild(lbl);
+
+        let inp;
+        if (f.type === 'select') {
+          inp = document.createElement('select');
+          inp.className = 'form-select';
+          (f.options || []).forEach(([val, text]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = text;
+            if (String(val) === String(f.value)) opt.selected = true;
+            inp.appendChild(opt);
+          });
+        } else if (f.type === 'textarea') {
+          inp = document.createElement('textarea');
+          inp.className = 'form-control';
+          inp.rows = 3;
+          inp.value = f.value ?? '';
+        } else {
+          inp = document.createElement('input');
+          inp.type = f.type || 'text';
+          inp.className = 'form-control';
+          inp.value = f.value ?? '';
+        }
+        inp.name = f.name;
+        wrap.appendChild(inp);
+        bodyEl.appendChild(wrap);
+      });
+
+      const modalEl = document.getElementById('demoEditModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    },
+    saveEditEntity(event) {
+      event.preventDefault();
+      const spec = this._activeEditSpec;
+      if (!spec) return;
+      const fd = new FormData(event.target);
+      const vals = {};
+      fd.forEach((v, k) => { vals[k] = String(v); });
+      const res = spec.apply(vals);
+      if (res === false) return;
+      SimStore.save();
+      const modalEl = document.getElementById('demoEditModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      }
+      Swal.fire({ toast: true, icon: 'success', title: 'Perubahan data berhasil disimpan!' });
+      render();
+    },
   };
 
   global.SimDemo = SimDemo;

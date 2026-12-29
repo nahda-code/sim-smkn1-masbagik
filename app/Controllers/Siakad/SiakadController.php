@@ -114,8 +114,10 @@ class SiakadController extends BaseSimController
 
     public function storeJadwal()
     {
+        $id  = (int) $this->request->getPost('id');
         $svc = new SiakadService($this->db);
         $res = $svc->createSchedule([
+            'id'              => $id,
             'hari'            => (int) $this->request->getPost('hari'),
             'id_slot_mulai'   => (int) $this->request->getPost('id_slot_mulai'),
             'id_slot_selesai' => (int) $this->request->getPost('id_slot_selesai'),
@@ -127,13 +129,16 @@ class SiakadController extends BaseSimController
         if (! $res['ok']) {
             return redirect()->back()->withInput()->with('error', $res['message']);
         }
-        return redirect()->to(site_url('siakad/jadwal'))->with('success', 'Jadwal pelajaran ditambahkan (lolos validasi anti-bentrok).');
+        $msg = ! empty($res['updated']) ? 'Jadwal pelajaran diperbarui (lolos validasi anti-bentrok).' : 'Jadwal pelajaran ditambahkan (lolos validasi anti-bentrok).';
+        return redirect()->to(site_url('siakad/jadwal'))->with('success', $msg);
     }
 
     public function storePkl()
     {
+        $id  = (int) $this->request->getPost('id');
         $svc = new SiakadService($this->db);
         $svc->syncPklPeriod([
+            'id'              => $id,
             'nama_kegiatan'   => (string) $this->request->getPost('nama_kegiatan'),
             'id_rombel'       => ((int) $this->request->getPost('id_rombel')) ?: null,
             'tanggal_mulai'   => (string) $this->request->getPost('tanggal_mulai'),
@@ -141,7 +146,7 @@ class SiakadController extends BaseSimController
             'lokasi_dudi'     => (string) $this->request->getPost('lokasi_dudi'),
         ], (int) ($this->auth->currentUser()['id'] ?? 0));
 
-        return redirect()->to(site_url('siakad/jadwal'))->with('success', 'Periode PKL tersimpan & tersinkron otomatis ke E-Presensi tanpa mengganggu kelas lain.');
+        return redirect()->to(site_url('siakad/jadwal'))->with('success', $id > 0 ? 'Periode PKL & sinkronisasi E-Presensi diperbarui.' : 'Periode PKL tersimpan & tersinkron otomatis ke E-Presensi tanpa mengganggu kelas lain.');
     }
 
     public function perangkat()
@@ -171,7 +176,9 @@ class SiakadController extends BaseSimController
     public function storePerangkat()
     {
         $taId   = (int) $this->auth->activeTahunAjaran()['id'];
+        $id     = (int) $this->request->getPost('id');
         $user   = $this->auth->currentUser();
+        $isWaka = $this->auth->can('siakad.manage', $user);
         $guruId = (int) ($user['guru_id'] ?: 5);
 
         $filePath = null;
@@ -182,6 +189,30 @@ class SiakadController extends BaseSimController
             } catch (\RuntimeException $e) {
                 return redirect()->back()->withInput()->with('error', $e->getMessage());
             }
+        }
+
+        if ($id > 0) {
+            $existing = $this->db->table('siakad_perangkat_ajar')->where('id', $id)->get()->getRowArray();
+            if (! $existing) {
+                return redirect()->back()->with('error', 'Perangkat ajar tidak ditemukan.');
+            }
+            if (! $isWaka && (int) $existing['id_guru'] !== $guruId) {
+                return $this->denyForbidden('Anda hanya dapat mengubah perangkat ajar milik Anda sendiri.');
+            }
+            $upd = [
+                'id_mapel' => (int) $this->request->getPost('id_mapel'),
+                'tingkat'  => (string) ($this->request->getPost('tingkat') ?: $existing['tingkat']),
+                'jenis'    => (string) ($this->request->getPost('jenis') ?: $existing['jenis']),
+                'judul'    => trim((string) $this->request->getPost('judul')),
+            ];
+            if ($filePath !== null) {
+                $upd['file_path'] = $filePath;
+            }
+            if (($existing['status_validasi'] ?? '') === 'revisi') {
+                $upd['status_validasi'] = 'pending';
+            }
+            $this->db->table('siakad_perangkat_ajar')->where('id', $id)->update($upd);
+            return redirect()->to(site_url('siakad/perangkat'))->with('success', 'Perangkat ajar berhasil diperbarui.');
         }
 
         $this->db->table('siakad_perangkat_ajar')->insert([
@@ -281,6 +312,20 @@ class SiakadController extends BaseSimController
             }
         }
 
+        $existingJurnal  = null;
+        $existingPresMap = [];
+        if ($selectedJadwal) {
+            $existingJurnal = $this->db->table('siakad_jurnal')
+                ->where('id_jadwal', (int) $selectedJadwal['id'])
+                ->where('tanggal', $tanggal)
+                ->get()->getRowArray();
+            if ($existingJurnal) {
+                foreach ($this->db->table('siakad_presensi_mapel')->where('id_jurnal', (int) $existingJurnal['id'])->get()->getResultArray() as $pm) {
+                    $existingPresMap[(int) $pm['id_siswa']] = $pm;
+                }
+            }
+        }
+
         $studentsWithGate = [];
         if ($selectedJadwal) {
             $siswas = $this->db->table('siswa')
@@ -297,6 +342,7 @@ class SiakadController extends BaseSimController
                 $studentsWithGate[] = [
                     'siswa' => $s,
                     'gate'  => $gate,
+                    'saved' => $existingPresMap[(int) $s['id']] ?? null,
                 ];
             }
         }
@@ -316,6 +362,7 @@ class SiakadController extends BaseSimController
         return view('siakad/jurnal', $this->viewData('Jurnal Mengajar & Deteksi Bolos Jam', 'siakad_jurnal', [
             'jadwals'          => $jadwals,
             'selectedJadwal'   => $selectedJadwal,
+            'existingJurnal'   => $existingJurnal,
             'tanggal'          => $tanggal,
             'studentsWithGate' => $studentsWithGate,
             'recentJurnals'    => $recentJurnals,
@@ -384,24 +431,33 @@ class SiakadController extends BaseSimController
     public function storeSupervisi()
     {
         $taId = (int) $this->auth->activeTahunAjaran()['id'];
+        $id   = (int) $this->request->getPost('id');
         $s1   = (int) $this->request->getPost('skor_perencanaan');
         $s2   = (int) $this->request->getPost('skor_pelaksanaan');
         $s3   = (int) $this->request->getPost('skor_asesmen');
         $avg  = round(($s1 + $s2 + $s3) / 3, 2);
         $pred = $avg >= 90 ? 'Amat Baik' : ($avg >= 78 ? 'Baik' : 'Cukup');
 
-        $this->db->table('siakad_supervisi')->insert([
+        $payload = [
+            'id_guru'          => (int) $this->request->getPost('id_guru'),
+            'id_mapel'         => (int) $this->request->getPost('id_mapel'),
+            'id_rombel'        => (int) $this->request->getPost('id_rombel'),
+            'tanggal'          => (string) ($this->request->getPost('tanggal') ?: date('Y-m-d')),
+            'skor_perencanaan' => $s1,
+            'skor_pelaksanaan' => $s2,
+            'skor_asesmen'     => $s3,
+            'skor_akhir'       => $avg,
+            'predikat'         => $pred,
+            'rekomendasi'      => trim((string) $this->request->getPost('rekomendasi')),
+        ];
+
+        if ($id > 0) {
+            $this->db->table('siakad_supervisi')->where('id', $id)->update($payload);
+            return redirect()->to(site_url('siakad/supervisi'))->with('success', "Supervisi akademik diperbarui (Skor {$avg} — {$pred}).");
+        }
+
+        $this->db->table('siakad_supervisi')->insert($payload + [
             'id_tahun_ajaran'    => $taId,
-            'id_guru'            => (int) $this->request->getPost('id_guru'),
-            'id_mapel'           => (int) $this->request->getPost('id_mapel'),
-            'id_rombel'          => (int) $this->request->getPost('id_rombel'),
-            'tanggal'            => (string) ($this->request->getPost('tanggal') ?: date('Y-m-d')),
-            'skor_perencanaan'   => $s1,
-            'skor_pelaksanaan'   => $s2,
-            'skor_asesmen'       => $s3,
-            'skor_akhir'         => $avg,
-            'predikat'           => $pred,
-            'rekomendasi'        => trim((string) $this->request->getPost('rekomendasi')),
             'supervisor_user_id' => (int) ($this->auth->currentUser()['id'] ?? 0),
             'created_at'         => date('Y-m-d H:i:s'),
         ]);

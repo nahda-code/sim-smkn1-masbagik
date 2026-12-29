@@ -124,6 +124,25 @@
   </div>
 </div>
 
+<!-- Universal Demo Edit Modal -->
+<div class="modal fade" id="demoEditModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content rounded-4 border-0">
+      <form id="demoEditForm" onsubmit="SimDemo.saveEditEntity(event)">
+        <div class="modal-header">
+          <h5 class="modal-title fw-bold" id="demoEditTitle">Edit Data</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body" id="demoEditBody"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button>
+          <button type="submit" class="btn-sim btn-sim-primary"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 <script src="assets/vendor/bootstrap/js/bootstrap.bundle.min.js"></script>
 <script src="assets/vendor/chartjs/chart.umd.min.js"></script>
 <script src="assets/js/sim-vendor-kit.js"></script>

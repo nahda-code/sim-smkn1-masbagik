@@ -46,15 +46,26 @@
     <div class="sim-card-body">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div class="fw-bold">Standar &amp; Target Mutu 4 Komponen BAN-PDM</div>
-        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalStandar"><i class="bi bi-plus-lg"></i> Tambah Standar</button>
+        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalStandar" data-sim-title="Tambah Standar Mutu (P1)"><i class="bi bi-plus-lg"></i> Tambah Standar</button>
       </div>
       <div class="row g-3">
         <?php foreach (($standars ?? []) as $st): ?>
           <div class="col-md-6">
             <div class="p-3 rounded-4 border bg-white h-100">
-              <div class="d-flex justify-content-between mb-1">
+              <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
                 <span class="sim-badge sim-badge-indigo"><?= esc($st['komponen'] . ' • ' . $st['kode_standar']) ?></span>
-                <span class="small fw-semibold text-success"><?= esc($st['target_mutu']) ?></span>
+                <div class="d-flex align-items-center gap-2">
+                  <span class="small fw-semibold text-success"><?= esc($st['target_mutu']) ?></span>
+                  <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Standar Mutu"
+                    data-sim-edit="#modalStandar" data-sim-title="Edit Standar Mutu (P1)"
+                    data-sim-values="<?= esc(json_encode([
+                        'id' => (int) $st['id'], 'komponen' => $st['komponen'],
+                        'kode_standar' => $st['kode_standar'], 'nama_standar' => $st['nama_standar'],
+                        'target_mutu' => $st['target_mutu'], 'deskripsi' => $st['deskripsi'] ?? '',
+                    ]), 'attr') ?>">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                </div>
               </div>
               <div class="fw-bold mb-1"><?= esc($st['nama_standar']) ?></div>
               <div class="small text-muted"><?= esc($st['deskripsi']) ?></div>
@@ -99,7 +110,7 @@
       <!-- Arsip Dokumen Statis KSP/SK/SOP -->
       <div class="d-flex justify-content-between align-items-center mb-2">
         <h3 class="fw-bold fs-6 mb-0">Arsip Dokumen Kebijakan Statis (KSP, SK &amp; SOP)</h3>
-        <button type="button" class="btn-sim btn-soft-emerald btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalDok"><i class="bi bi-upload"></i> Unggah Dokumen PDF</button>
+        <button type="button" class="btn-sim btn-soft-emerald btn-sim-sm" data-sim-create="#modalDok" data-sim-title="Unggah Dokumen Kebijakan (KSP/SK/SOP)"><i class="bi bi-upload"></i> Unggah Dokumen PDF</button>
       </div>
       <div class="row g-2">
         <?php foreach (($dokumens ?? []) as $d): ?>
@@ -110,11 +121,21 @@
                 <div class="fw-semibold small mt-1"><?= esc($d['judul_dokumen']) ?></div>
                 <div class="font-mono-code text-muted" style="font-size:0.72rem"><?= esc($d['nomor_dokumen'] ?? '-') ?></div>
               </div>
-              <?php if (! empty($d['file_path'])): ?>
-                <a href="<?= site_url('files/' . $d['file_path']) ?>" target="_blank" class="btn-sim btn-soft-slate btn-sim-sm"><i class="bi bi-download"></i> Unduh</a>
-              <?php else: ?>
-                <span class="sim-badge sim-badge-emerald">Disahkan</span>
-              <?php endif; ?>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Metadata Dokumen"
+                  data-sim-edit="#modalDok" data-sim-title="Edit Dokumen Kebijakan"
+                  data-sim-values="<?= esc(json_encode([
+                      'id' => (int) $d['id'], 'kategori' => $d['kategori'],
+                      'nomor_dokumen' => $d['nomor_dokumen'] ?? '', 'judul_dokumen' => $d['judul_dokumen'],
+                  ]), 'attr') ?>">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+                <?php if (! empty($d['file_path'])): ?>
+                  <a href="<?= site_url('files/' . $d['file_path']) ?>" target="_blank" class="btn-sim btn-soft-slate btn-sim-sm"><i class="bi bi-download"></i> Unduh</a>
+                <?php else: ?>
+                  <span class="sim-badge sim-badge-emerald">Disahkan</span>
+                <?php endif; ?>
+              </div>
             </div>
           </div>
         <?php endforeach; ?>
@@ -146,11 +167,11 @@
     <div class="sim-card-body">
       <div class="d-flex justify-content-between align-items-center mb-3">
         <div class="fw-bold">Pengendalian &amp; Peningkatan Mutu (RTL per PIC &amp; Pengesahan Kepala Sekolah)</div>
-        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalRtl"><i class="bi bi-plus-lg"></i> Tambah RTL</button>
+        <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalRtl" data-sim-title="Tambah Rencana Tindak Lanjut (RTL)"><i class="bi bi-plus-lg"></i> Tambah RTL</button>
       </div>
       <div class="sim-table-wrap border rounded-3">
         <table class="sim-table">
-          <thead><tr><th>Indikator</th><th>Temuan &amp; Rencana Tindak Lanjut</th><th>PIC &amp; Tenggat</th><th>Pengesahan Kepsek</th></tr></thead>
+          <thead><tr><th>Indikator</th><th>Temuan &amp; Rencana Tindak Lanjut</th><th>PIC &amp; Tenggat</th><th class="text-end">Aksi &amp; Pengesahan</th></tr></thead>
           <tbody>
             <?php foreach (($audits ?? []) as $au): ?>
               <tr>
@@ -160,17 +181,28 @@
                   <div class="small text-muted mt-1">RTL: <?= esc($au['rencana_tindak_lanjut']) ?></div>
                 </td>
                 <td><div class="small fw-semibold"><?= esc($au['pic_nama']) ?></div><div class="font-mono-code small text-muted"><?= esc($au['tenggat']) ?></div></td>
-                <td>
-                  <?php if ((int) $au['disahkan_kepsek'] === 1): ?>
-                    <span class="sim-badge sim-badge-emerald"><i class="bi bi-patch-check-fill"></i> Disahkan Kepsek</span>
-                  <?php elseif ($canApproveKepsek): ?>
-                    <form action="<?= site_url('spmi/rtl/approve/' . (int) $au['id']) ?>" method="post" class="d-inline">
-                      <?= csrf_field() ?>
-                      <button class="btn-sim btn-soft-emerald btn-sim-sm"><i class="bi bi-check2-circle"></i> Sahkan Kepsek</button>
-                    </form>
-                  <?php else: ?>
-                    <span class="sim-badge sim-badge-amber">Menunggu Kepsek</span>
-                  <?php endif; ?>
+                <td class="text-end">
+                  <div class="sim-btn-cluster justify-content-end">
+                    <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Temuan & RTL"
+                      data-sim-edit="#modalRtl" data-sim-title="Edit Temuan AMI &amp; RTL"
+                      data-sim-values="<?= esc(json_encode([
+                          'id' => (int) $au['id'], 'id_indikator' => (int) $au['id_indikator'],
+                          'temuan' => $au['temuan'], 'rencana_tindak_lanjut' => $au['rencana_tindak_lanjut'],
+                          'pic_nama' => $au['pic_nama'], 'tenggat' => $au['tenggat'],
+                      ]), 'attr') ?>">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <?php if ((int) $au['disahkan_kepsek'] === 1): ?>
+                      <span class="sim-badge sim-badge-emerald"><i class="bi bi-patch-check-fill"></i> Disahkan Kepsek</span>
+                    <?php elseif ($canApproveKepsek): ?>
+                      <form action="<?= site_url('spmi/rtl/approve/' . (int) $au['id']) ?>" method="post" class="d-inline">
+                        <?= csrf_field() ?>
+                        <button class="btn-sim btn-soft-emerald btn-sim-sm"><i class="bi bi-check2-circle"></i> Sahkan Kepsek</button>
+                      </form>
+                    <?php else: ?>
+                      <span class="sim-badge sim-badge-amber">Menunggu Kepsek</span>
+                    <?php endif; ?>
+                  </div>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -184,6 +216,7 @@
 <!-- Modals Standar, Dokumen, RTL -->
 <div class="modal fade" id="modalStandar" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('spmi/standar/store') ?>" method="post"><?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Standar Mutu (P1)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="row g-2 mb-3">
@@ -200,6 +233,7 @@
 
 <div class="modal fade" id="modalDok" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('spmi/dokumen/store') ?>" method="post" enctype="multipart/form-data"><?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Unggah Dokumen Kebijakan (KSP/SK/SOP)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="row g-2 mb-3">
@@ -207,14 +241,15 @@
         <div class="col-8"><label class="form-label">Nomor Dokumen</label><input type="text" name="nomor_dokumen" class="form-control" placeholder="421.5/..."></div>
       </div>
       <div class="mb-3"><label class="form-label">Judul Dokumen</label><input type="text" name="judul_dokumen" class="form-control" required></div>
-      <div class="mb-2"><label class="form-label">Berkas PDF</label><input type="file" name="file_dokumen" class="form-control" accept=".pdf,.doc,.docx"></div>
+      <div class="mb-2"><label class="form-label">Berkas PDF (kosongkan saat edit jika tetap)</label><input type="file" name="file_dokumen" class="form-control" accept=".pdf,.doc,.docx"></div>
     </div>
-    <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-emerald">Arsipkan</button></div>
+    <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-emerald">Simpan</button></div>
   </form>
 </div></div></div>
 
 <div class="modal fade" id="modalRtl" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('spmi/rtl/store') ?>" method="post"><?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Rencana Tindak Lanjut (RTL)</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="mb-3"><label class="form-label">Indikator</label><select name="id_indikator" class="form-select"><?php foreach ($inds as $ind): ?><option value="<?= (int) $ind['id'] ?>"><?= esc($ind['kode_indikator'] . ' — ' . $ind['nama_indikator']) ?></option><?php endforeach; ?></select></div>

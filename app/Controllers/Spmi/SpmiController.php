@@ -74,22 +74,28 @@ class SpmiController extends BaseSimController
     public function storeStandar()
     {
         $taId = (int) $this->auth->activeTahunAjaran()['id'];
-        $this->db->table('spmi_standar')->insert([
-            'id_tahun_ajaran' => $taId,
-            'komponen'        => (string) ($this->request->getPost('komponen') ?: 'K1'),
-            'kode_standar'    => strtoupper(trim((string) $this->request->getPost('kode_standar'))),
-            'nama_standar'    => trim((string) $this->request->getPost('nama_standar')),
-            'target_mutu'     => trim((string) $this->request->getPost('target_mutu')),
-            'deskripsi'       => trim((string) $this->request->getPost('deskripsi')),
-        ]);
+        $id   = (int) $this->request->getPost('id');
+        $data = [
+            'komponen'     => (string) ($this->request->getPost('komponen') ?: 'K1'),
+            'kode_standar' => strtoupper(trim((string) $this->request->getPost('kode_standar'))),
+            'nama_standar' => trim((string) $this->request->getPost('nama_standar')),
+            'target_mutu'  => trim((string) $this->request->getPost('target_mutu')),
+            'deskripsi'    => trim((string) $this->request->getPost('deskripsi')),
+        ];
+        if ($id > 0) {
+            $this->db->table('spmi_standar')->where('id', $id)->update($data);
+            return redirect()->to(site_url('spmi?stage=p1'))->with('success', 'Standar mutu P1 berhasil diperbarui.');
+        }
+        $this->db->table('spmi_standar')->insert($data + ['id_tahun_ajaran' => $taId]);
         return redirect()->to(site_url('spmi?stage=p1'))->with('success', 'Standar mutu P1 Penetapan berhasil disimpan.');
     }
 
     public function storeDokumen()
     {
-        $taId = (int) $this->auth->activeTahunAjaran()['id'];
+        $taId     = (int) $this->auth->activeTahunAjaran()['id'];
+        $id       = (int) $this->request->getPost('id');
         $filePath = null;
-        $file = $this->request->getFile('file_dokumen');
+        $file     = $this->request->getFile('file_dokumen');
         if ($file && $file->isValid() && ! $file->hasMoved()) {
             try {
                 $filePath = (new ProtectedUploadService())->store($file, 'spmi', ['pdf', 'doc', 'docx', 'jpg', 'png'], 8192);
@@ -97,6 +103,19 @@ class SpmiController extends BaseSimController
                 return redirect()->back()->with('error', $e->getMessage());
             }
         }
+        if ($id > 0) {
+            $upd = [
+                'kategori'      => (string) ($this->request->getPost('kategori') ?: 'SOP'),
+                'judul_dokumen' => trim((string) $this->request->getPost('judul_dokumen')),
+                'nomor_dokumen' => trim((string) $this->request->getPost('nomor_dokumen')),
+            ];
+            if ($filePath !== null) {
+                $upd['file_path'] = $filePath;
+            }
+            $this->db->table('spmi_dokumen_bukti')->where('id', $id)->update($upd);
+            return redirect()->to(site_url('spmi?stage=p2'))->with('success', 'Dokumen kebijakan berhasil diperbarui.');
+        }
+
         $dokInd = $this->db->table('spmi_indikator')->where('metric_key', 'spmi_dokumen_count')->get()->getRowArray();
         $this->db->table('spmi_dokumen_bukti')->insert([
             'id_tahun_ajaran' => $taId,
@@ -115,7 +134,20 @@ class SpmiController extends BaseSimController
     public function storeAuditRtl()
     {
         $taId  = (int) $this->auth->activeTahunAjaran()['id'];
+        $id    = (int) $this->request->getPost('id');
         $indId = (int) $this->request->getPost('id_indikator');
+
+        if ($id > 0) {
+            $this->db->table('spmi_audit_tindak_lanjut')->where('id', $id)->update([
+                'id_indikator'          => $indId,
+                'temuan'                => trim((string) $this->request->getPost('temuan')),
+                'rencana_tindak_lanjut' => trim((string) $this->request->getPost('rencana_tindak_lanjut')),
+                'pic_nama'              => trim((string) $this->request->getPost('pic_nama')),
+                'tenggat'               => (string) ($this->request->getPost('tenggat') ?: date('Y-m-d', strtotime('+14 days'))),
+            ]);
+            return redirect()->to(site_url('spmi?stage=p3'))->with('success', 'Temuan AMI & RTL berhasil diperbarui.');
+        }
+
         $live  = (new SpmiMetricsService($this->db))->computeAll($taId);
         $real  = 0.0;
         $targ  = 0.0;

@@ -40,7 +40,7 @@
         <h2 class="sim-card-title"><i class="bi <?= $mode === 'perpus' ? 'bi-book text-success' : 'bi-tools text-warning' ?>"></i> Master <?= $mode === 'perpus' ? 'Katalog Buku' : 'Aset Bengkel &amp; Sarana' ?></h2>
         <div class="sim-btn-cluster">
           <button type="button" class="btn-sim btn-soft-indigo btn-sim-sm" onclick="printSelectedStickers()"><i class="bi bi-upc"></i> Cetak Stiker Terpilih</button>
-          <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalBarang"><i class="bi bi-plus-lg"></i> Tambah Item</button>
+          <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalBarang" data-sim-title="Tambah <?= $mode === 'perpus' ? 'Buku Perpustakaan' : 'Alat Praktik / Aset' ?>"><i class="bi bi-plus-lg"></i> Tambah Item</button>
         </div>
       </div>
       <div class="sim-table-wrap">
@@ -52,7 +52,7 @@
               <th>Nama Aset / Buku</th>
               <th>Unit</th>
               <th>Stok</th>
-              <th class="text-end" data-nosort="1">Scan</th>
+              <th class="text-end" data-nosort="1">Aksi</th>
             </tr>
           </thead>
           <tbody>
@@ -68,7 +68,19 @@
                   </span>
                 </td>
                 <td class="text-end">
-                  <button type="button" class="btn-icon-sm btn-soft-emerald" title="Masukkan ke keranjang scan" onclick="addBarcode('<?= esc($b['kode_barcode'], 'js') ?>')"><i class="bi bi-plus-lg"></i></button>
+                  <div class="btn-icon-group">
+                    <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Aset / Buku"
+                      data-sim-edit="#modalBarang" data-sim-title="Edit <?= $mode === 'perpus' ? 'Katalog Buku' : 'Aset / Alat Praktik' ?>"
+                      data-sim-values="<?= esc(json_encode([
+                          'id' => (int) $b['id'], 'id_unit' => (int) $b['id_unit'],
+                          'kode_barcode' => $b['kode_barcode'], 'nama_barang' => $b['nama_barang'],
+                          'stok_total' => (int) $b['stok_total'], 'kategori' => $b['kategori'] ?? '',
+                          'lokasi_rak' => $b['lokasi_rak'] ?? '',
+                      ]), 'attr') ?>">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <button type="button" class="btn-icon-sm btn-soft-emerald" title="Masukkan ke keranjang scan" onclick="addBarcode('<?= esc($b['kode_barcode'], 'js') ?>')"><i class="bi bi-plus-lg"></i></button>
+                  </div>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -161,6 +173,7 @@
 <div class="modal fade" id="modalBarang" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('sarpras/barang/store') ?>" method="post">
     <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <input type="hidden" name="mode" value="<?= esc($mode) ?>">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tambah <?= $mode === 'perpus' ? 'Buku Perpustakaan' : 'Alat Praktik / Aset' ?></h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">

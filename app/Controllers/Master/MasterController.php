@@ -20,6 +20,7 @@ class MasterController extends BaseSimController
 
     public function storeTa()
     {
+        $id       = (int) $this->request->getPost('id');
         $nama     = trim((string) $this->request->getPost('nama'));
         $semester = trim((string) $this->request->getPost('semester')) ?: 'Ganjil';
         $isActive = (int) ($this->request->getPost('is_active') ? 1 : 0);
@@ -28,6 +29,14 @@ class MasterController extends BaseSimController
         }
         if ($isActive === 1) {
             $this->db->table('tahun_ajaran')->update(['is_active' => 0]);
+        }
+        if ($id > 0) {
+            $payload = ['nama' => $nama, 'semester' => $semester];
+            if ($isActive === 1) {
+                $payload['is_active'] = 1;
+            }
+            $this->db->table('tahun_ajaran')->where('id', $id)->update($payload);
+            return redirect()->to(site_url('master/ta-jurusan'))->with('success', 'Tahun Ajaran diperbarui.');
         }
         $this->db->table('tahun_ajaran')->insert([
             'nama' => $nama, 'semester' => $semester, 'is_active' => $isActive, 'created_at' => date('Y-m-d H:i:s'),
@@ -45,10 +54,15 @@ class MasterController extends BaseSimController
 
     public function storeJurusan()
     {
+        $id   = (int) $this->request->getPost('id');
         $kode = strtoupper(trim((string) $this->request->getPost('kode')));
         $nama = trim((string) $this->request->getPost('nama_jurusan'));
         if ($kode === '' || $nama === '') {
             return redirect()->back()->with('error', 'Kode dan nama jurusan wajib diisi.');
+        }
+        if ($id > 0) {
+            $this->db->table('jurusan')->where('id', $id)->update(['kode' => $kode, 'nama_jurusan' => $nama]);
+            return redirect()->to(site_url('master/ta-jurusan'))->with('success', 'Jurusan diperbarui.');
         }
         $this->db->table('jurusan')->insert(['kode' => $kode, 'nama_jurusan' => $nama, 'created_at' => date('Y-m-d H:i:s')]);
         return redirect()->to(site_url('master/ta-jurusan'))->with('success', 'Jurusan baru disimpan.');
@@ -273,12 +287,34 @@ class MasterController extends BaseSimController
 
     public function storeUser()
     {
+        $id       = (int) $this->request->getPost('id');
         $username = trim((string) $this->request->getPost('username'));
         $nama     = trim((string) $this->request->getPost('nama_lengkap'));
         $password = (string) $this->request->getPost('password');
         $role     = (string) ($this->request->getPost('role') ?: 'guru');
         $extra    = $this->request->getPost('extra_roles');
         $guruId   = ((int) $this->request->getPost('guru_id')) ?: null;
+
+        if ($id > 0) {
+            if ($username === '' || $nama === '') {
+                return redirect()->back()->with('error', 'Username dan nama lengkap wajib diisi.');
+            }
+            if ($password !== '' && strlen($password) < 6) {
+                return redirect()->back()->with('error', 'Kata sandi baru minimal 6 karakter.');
+            }
+            $upd = [
+                'username'     => $username,
+                'nama_lengkap' => $nama,
+                'role'         => $role,
+                'extra_roles'  => is_array($extra) && $extra !== [] ? json_encode(array_values($extra)) : null,
+                'guru_id'      => $guruId,
+            ];
+            if ($password !== '') {
+                $upd['password_hash'] = password_hash($password, PASSWORD_BCRYPT);
+            }
+            $this->db->table('users')->where('id', $id)->update($upd);
+            return redirect()->to(site_url('master/users'))->with('success', "Akun SSO {$username} berhasil diperbarui.");
+        }
 
         if ($username === '' || $nama === '' || strlen($password) < 6) {
             return redirect()->back()->with('error', 'Username, nama lengkap, dan sandi minimal 6 karakter wajib diisi.');

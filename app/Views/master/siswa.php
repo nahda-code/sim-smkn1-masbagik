@@ -42,7 +42,7 @@
     <h2 class="sim-card-title"><i class="bi bi-people text-primary"></i> Daftar Peserta Didik &amp; Guru Wali</h2>
     <div class="sim-btn-cluster">
       <a href="<?= site_url('master/import-csv') ?>" class="btn-sim btn-soft-indigo btn-sim-sm"><i class="bi bi-file-earmark-spreadsheet"></i> Import CSV Dapodik</a>
-      <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalSiswa"><i class="bi bi-plus-lg"></i> Tambah Siswa</button>
+      <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalSiswa" data-sim-title="Tambah Peserta Didik"><i class="bi bi-plus-lg"></i> Tambah Siswa</button>
     </div>
   </div>
   <div class="sim-table-wrap">
@@ -75,6 +75,17 @@
             <td class="font-mono-code"><?= esc($s['no_wa_ortu'] ?? '-') ?></td>
             <td class="text-end">
               <div class="btn-icon-group">
+                <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Data Siswa"
+                  data-sim-edit="#modalSiswa" data-sim-title="Edit Data Peserta Didik"
+                  data-sim-values="<?= esc(json_encode([
+                      'id' => (int) $s['id'], 'nis' => $s['nis'], 'nisn' => $s['nisn'],
+                      'tgl_lahir' => $s['tgl_lahir'] ?? '2009-01-01', 'nama' => $s['nama'],
+                      'jk' => $s['jk'], 'id_rombel' => (int) $s['id_rombel'],
+                      'id_guru_wali' => (string) ($s['id_guru_wali'] ?? ''),
+                      'nama_ortu' => $s['nama_ortu'] ?? '', 'no_wa_ortu' => $s['no_wa_ortu'] ?? '',
+                  ]), 'attr') ?>">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
                 <a href="<?= site_url('kartu/print?type=siswa&ids=' . (int) $s['id']) ?>" target="_blank" class="btn-icon-sm btn-soft-indigo" title="Cetak Kartu CR80"><i class="bi bi-credit-card-2-front"></i></a>
                 <form action="<?= site_url('master/siswa/delete/' . (int) $s['id']) ?>" method="post" class="d-inline" data-confirm="Nonaktifkan siswa <?= esc($s['nama']) ?>?">
                   <?= csrf_field() ?>
@@ -89,10 +100,11 @@
   </div>
 </div>
 
-<!-- Modal Tambah Siswa -->
+<!-- Modal Tambah / Edit Siswa -->
 <div class="modal fade" id="modalSiswa" tabindex="-1"><div class="modal-dialog modal-lg modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('master/siswa/store') ?>" method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Peserta Didik</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="row g-3">

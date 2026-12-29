@@ -25,10 +25,10 @@
             <input type="hidden" name="tanggal" value="<?= esc($tanggal) ?>">
             <div class="mb-3">
               <label class="form-label">Materi ATP / Kompetensi Diajarkan</label>
-              <input type="text" name="materi_atp" class="form-control" placeholder="Contoh: Konfigurasi DHCP Server & NAT MikroTik" required>
+              <input type="text" name="materi_atp" class="form-control" value="<?= esc((string) ($existingJurnal['materi_atp'] ?? '')) ?>" placeholder="Contoh: Konfigurasi DHCP Server & NAT MikroTik" required>
             </div>
             <div class="row g-2 mb-3">
-              <div class="col-md-7"><label class="form-label">Catatan KBM (Opsional)</label><input type="text" name="catatan_kbm" class="form-control" placeholder="Ringkasan capaian kelas..."></div>
+              <div class="col-md-7"><label class="form-label">Catatan KBM (Opsional)</label><input type="text" name="catatan_kbm" class="form-control" value="<?= esc((string) ($existingJurnal['catatan_kbm'] ?? '')) ?>" placeholder="Ringkasan capaian kelas..."></div>
               <div class="col-md-5"><label class="form-label">Foto KBM (Opsional)</label><input type="file" name="foto_kbm" accept="image/*" class="form-control"></div>
             </div>
 
@@ -40,7 +40,8 @@
                   <?php foreach (($studentsWithGate ?? []) as $item):
                     $s = $item['siswa'];
                     $g = $item['gate'];
-                    $def = $g ? ($g['status'] === 'Terlambat' ? 'Hadir' : $g['status']) : 'Alfa';
+                    $sv = $item['saved'] ?? null;
+                    $def = $sv ? (string) $sv['status_mapel'] : ($g ? ($g['status'] === 'Terlambat' ? 'Hadir' : $g['status']) : 'Alfa');
                   ?>
                     <tr>
                       <td class="fw-semibold"><?= esc($s['nama']) ?></td>
@@ -60,7 +61,7 @@
                       </td>
                       <td>
                         <label class="form-check small m-0">
-                          <input class="form-check-input" type="checkbox" name="send_to_bk[<?= (int) $s['id'] ?>]" value="1"> Kirim E-BK
+                          <input class="form-check-input" type="checkbox" name="send_to_bk[<?= (int) $s['id'] ?>]" value="1" <?= ! empty($sv['forwarded_to_bk']) ? 'checked' : '' ?>> Kirim E-BK
                         </label>
                       </td>
                     </tr>
@@ -69,7 +70,7 @@
               </table>
             </div>
 
-            <button type="submit" class="btn-sim btn-sim-primary btn-sim-lg w-100"><i class="bi bi-check2-circle"></i> Simpan Jurnal Mengajar</button>
+            <button type="submit" class="btn-sim btn-sim-primary btn-sim-lg w-100"><i class="bi bi-check2-circle"></i> <?= ! empty($existingJurnal) ? 'Perbarui Jurnal Mengajar' : 'Simpan Jurnal Mengajar' ?></button>
           </form>
         <?php endif; ?>
       </div>
@@ -82,9 +83,12 @@
       <div class="sim-card-body d-flex flex-column gap-2">
         <?php foreach (($recentJurnals ?? []) as $jr): ?>
           <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e2e8f0">
-            <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
               <span class="fw-bold small"><?= esc($jr['nama_rombel']) ?> — <?= esc($jr['nama_mapel']) ?></span>
-              <span class="font-mono-code small text-muted"><?= esc($jr['tanggal']) ?></span>
+              <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                <span class="font-mono-code small text-muted"><?= esc($jr['tanggal']) ?></span>
+                <a href="<?= site_url('siakad/jurnal?jadwal=' . (int) $jr['id_jadwal'] . '&tanggal=' . urlencode((string) $jr['tanggal'])) ?>" class="btn-icon-sm btn-soft-amber" title="Muat & Edit Jurnal Ini"><i class="bi bi-pencil-square"></i></a>
+              </div>
             </div>
             <div class="small"><?= esc($jr['materi_atp']) ?></div>
             <div class="small text-muted mt-1">Guru: <?= esc($jr['nama_guru']) ?><?= (int) $jr['is_inval'] === 1 ? ' <span class="sim-badge sim-badge-amber">Inval</span>' : '' ?></div>

@@ -142,6 +142,7 @@
                     <td class="font-mono-code">${esc(s.no_wa)}</td>
                     <td class="text-end">
                       <div class="btn-icon-group">
+                        ${db.role !== 'asesor' ? `<button class="btn-icon-sm btn-soft-amber" title="Edit Data Siswa" onclick="SimDemo.editEntity('siswa',${s.id})"><i class="bi bi-pencil-square"></i></button>` : ''}
                         <button class="btn-icon-sm btn-soft-indigo" title="Pratinjau Kartu CR80" onclick="SimDemo.previewCard('siswa',${s.id})"><i class="bi bi-credit-card-2-front"></i></button>
                         <button class="btn-icon-sm btn-soft-emerald" title="Tes Scan Gerbang" onclick="SimDemo.quickScan('${s.nis}')"><i class="bi bi-qr-code-scan"></i></button>
                       </div>
@@ -157,7 +158,7 @@
           <div class="sim-card-header"><h2 class="sim-card-title"><i class="bi bi-person-badge text-success"></i> Data Pendidik &amp; Staf (Emerald / Slate)</h2></div>
           <div class="sim-table-wrap">
             <table class="sim-table" data-sim-dt>
-              <thead><tr><th>Nama</th><th>NIP / Kode Scan</th><th>Kategori</th><th>Jabatan</th><th>No. WA</th><th class="text-end" data-nosort="1">Kartu</th></tr></thead>
+              <thead><tr><th>Nama</th><th>NIP / Kode Scan</th><th>Kategori</th><th>Jabatan</th><th>No. WA</th><th class="text-end" data-nosort="1">Aksi</th></tr></thead>
               <tbody>
                 ${db.gurus.map((g) => `
                   <tr>
@@ -166,7 +167,12 @@
                     <td><span class="sim-badge ${g.jenis==='Staf'?'sim-badge-slate':'sim-badge-emerald'}">${esc(g.jenis)}</span></td>
                     <td>${esc(g.jabatan)}</td>
                     <td class="font-mono-code">${esc(g.no_wa)}</td>
-                    <td class="text-end"><button class="btn-icon-sm btn-soft-emerald" onclick="SimDemo.previewCard('guru',${g.id})"><i class="bi bi-credit-card-2-front"></i></button></td>
+                    <td class="text-end">
+                      <div class="btn-icon-group">
+                        ${db.role !== 'asesor' ? `<button class="btn-icon-sm btn-soft-amber" title="Edit Guru/Staf" onclick="SimDemo.editEntity('guru',${g.id})"><i class="bi bi-pencil-square"></i></button>` : ''}
+                        <button class="btn-icon-sm btn-soft-emerald" title="Pratinjau Kartu CR80" onclick="SimDemo.previewCard('guru',${g.id})"><i class="bi bi-credit-card-2-front"></i></button>
+                      </div>
+                    </td>
                   </tr>
                 `).join('')}
               </tbody>
@@ -178,9 +184,9 @@
           <div class="sim-card-header"><h2 class="sim-card-title"><i class="bi bi-diagram-3 text-primary"></i> Master Rombel &amp; Wali Kelas Terikat</h2></div>
           <div class="sim-table-wrap">
             <table class="sim-table">
-              <thead><tr><th>Rombel</th><th>Tingkat</th><th>Jurusan</th><th>Wali Kelas</th></tr></thead>
+              <thead><tr><th>Rombel</th><th>Tingkat</th><th>Jurusan</th><th>Wali Kelas</th><th class="text-end">Edit</th></tr></thead>
               <tbody>
-                ${db.rombels.map((r) => `<tr><td class="fw-bold">${esc(r.nama)}</td><td><span class="sim-badge sim-badge-slate">Kelas ${esc(r.tingkat)}</span></td><td>${esc(r.jurusan)}</td><td><i class="bi bi-person-check text-success me-1"></i>${esc(r.wali)}</td></tr>`).join('')}
+                ${db.rombels.map((r) => `<tr><td class="fw-bold">${esc(r.nama)}</td><td><span class="sim-badge sim-badge-slate">Kelas ${esc(r.tingkat)}</span></td><td>${esc(r.jurusan)}</td><td><i class="bi bi-person-check text-success me-1"></i>${esc(r.wali)}</td><td class="text-end">${db.role !== 'asesor' ? `<button class="btn-icon-sm btn-soft-amber" title="Edit Rombel & Wali Kelas" onclick="SimDemo.editEntity('rombel',${r.id})"><i class="bi bi-pencil-square"></i></button>` : '—'}</td></tr>`).join('')}
               </tbody>
             </table>
           </div>
@@ -260,7 +266,7 @@
                 <div class="small text-muted">Setiap scan langsung dicatat + antre WA ke orang tua secara asinkron.</div>
               </div>
               <div class="sim-btn-cluster">
-                <button class="btn-sim btn-soft-rose btn-sim-sm w-100" onclick="SimDemo.closeDailyAlfa()"><i class="bi bi-calendar-x"></i> Tutup Presensi Hari Ini (Generate Alfa &amp; Antre WA)</button>
+                ${db.role !== 'asesor' ? '<button class="btn-sim btn-soft-rose btn-sim-sm w-100" onclick="SimDemo.closeDailyAlfa()"><i class="bi bi-calendar-x"></i> Tutup Presensi Hari Ini (Generate Alfa &amp; Antre WA)</button>' : ''}
               </div>
             </div>
           </div>
@@ -276,11 +282,11 @@
             </div>
             <div class="sim-table-wrap">
               <table class="sim-table">
-                <thead><tr><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th></tr></thead>
+                <thead><tr><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Pulang</th><th>Status</th><th class="text-end">Edit</th></tr></thead>
                 <tbody>
                   ${db.presensi.map((p) => {
                     const s = db.siswas.find((x) => x.id === p.id_siswa) || {};
-                    return `<tr><td><div class="fw-semibold">${esc(s.nama)}</div><div class="font-mono-code text-muted">${esc(s.nis)}</div></td><td>${esc(s.rombel)}</td><td class="font-mono-code">${esc(p.jam_masuk || '-')}</td><td class="font-mono-code">${esc(p.jam_pulang || '-')}</td><td><span class="sim-badge ${badge(p.status)}">${esc(p.status)}</span></td></tr>`;
+                    return `<tr><td><div class="fw-semibold">${esc(s.nama)}</div><div class="font-mono-code text-muted">${esc(s.nis)}</div></td><td>${esc(s.rombel)}</td><td class="font-mono-code">${esc(p.jam_masuk || '-')}</td><td class="font-mono-code">${esc(p.jam_pulang || '-')}</td><td><span class="sim-badge ${badge(p.status)}">${esc(p.status)}</span></td><td class="text-end">${db.role !== 'asesor' ? `<button class="btn-icon-sm btn-soft-amber" title="Edit / Koreksi Presensi" onclick="SimDemo.editEntity('presensi',${p.id})"><i class="bi bi-pencil-square"></i></button>` : '—'}</td></tr>`;
                   }).join('')}
                 </tbody>
               </table>

@@ -7,7 +7,7 @@
     <div class="sim-btn-cluster">
       <a href="<?= site_url('kartu/print?type=guru&code_mode=both&side_mode=duplex') ?>" target="_blank" class="btn-sim btn-soft-emerald btn-sim-sm"><i class="bi bi-printer"></i> Cetak Kartu Semua Guru</a>
       <a href="<?= site_url('master/import-csv') ?>" class="btn-sim btn-soft-indigo btn-sim-sm"><i class="bi bi-file-earmark-spreadsheet"></i> Import CSV</a>
-      <button class="btn-sim btn-sim-primary btn-sim-sm" data-bs-toggle="modal" data-bs-target="#modalGuru"><i class="bi bi-plus-lg"></i> Tambah Guru/Staf</button>
+      <button type="button" class="btn-sim btn-sim-primary btn-sim-sm" data-sim-create="#modalGuru" data-sim-title="Tambah Guru / Staf"><i class="bi bi-plus-lg"></i> Tambah Guru/Staf</button>
     </div>
   </div>
   <div class="sim-table-wrap">
@@ -32,6 +32,11 @@
             <td class="font-mono-code"><?= esc($g['no_wa'] ?? '-') ?></td>
             <td class="text-end">
               <div class="btn-icon-group">
+                <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Guru/Staf"
+                  data-sim-edit="#modalGuru" data-sim-title="Edit Data Guru / Staf"
+                  data-sim-values="<?= esc(json_encode(['id' => (int) $g['id'], 'nip' => $g['nip'], 'nama' => $g['nama'], 'jenis' => $g['jenis'], 'jabatan' => $g['jabatan'] ?? '', 'no_wa' => $g['no_wa'] ?? '']), 'attr') ?>">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
                 <a href="<?= site_url('kartu/print?type=guru&ids=' . (int) $g['id']) ?>" target="_blank" class="btn-icon-sm btn-soft-emerald" title="Cetak Kartu CR80"><i class="bi bi-credit-card-2-front"></i></a>
                 <form action="<?= site_url('master/guru/delete/' . (int) $g['id']) ?>" method="post" class="d-inline" data-confirm="Nonaktifkan guru/staf ini?">
                   <?= csrf_field() ?>
@@ -49,6 +54,7 @@
 <div class="modal fade" id="modalGuru" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
   <form action="<?= site_url('master/guru/store') ?>" method="post">
     <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
     <div class="modal-header"><h5 class="modal-title fw-bold">Tambah Guru / Staf</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
     <div class="modal-body">
       <div class="mb-3"><label class="form-label">NIP / ID Pegawai</label><input type="text" name="nip" class="form-control font-mono-code" required></div>

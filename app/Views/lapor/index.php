@@ -70,7 +70,7 @@
       </div>
       <div class="sim-table-wrap">
         <table class="sim-table" data-sim-dt>
-          <thead><tr><th>Tanggal</th><th>Siswa</th><th>Pelanggaran</th><th>Status Validasi</th></tr></thead>
+          <thead><tr><th>Tanggal</th><th>Siswa</th><th>Pelanggaran</th><th>Status Validasi</th><th class="text-end" data-nosort="1">Edit</th></tr></thead>
           <tbody>
             <?php foreach (($myReports ?? []) as $r): ?>
               <tr>
@@ -81,6 +81,22 @@
                   <div class="small mt-1"><?= esc($r['nama_pelanggaran']) ?></div>
                 </td>
                 <td><span class="sim-badge <?= sim_badge_class((string) $r['status_validasi']) ?>"><?= esc($r['status_validasi']) ?></span></td>
+                <td class="text-end">
+                  <?php if ($r['status_validasi'] === 'pending'): ?>
+                    <button type="button" class="btn-icon-sm btn-soft-amber" title="Edit Laporan Pending"
+                      data-sim-edit="#modalEditLapor" data-sim-title="Edit Laporan Pelanggaran (Pending)"
+                      data-sim-values="<?= esc(json_encode([
+                          'id' => (int) $r['id'],
+                          'id_siswa' => (int) $r['id_siswa'],
+                          'id_master_pelanggaran' => (int) $r['id_master_pelanggaran'],
+                          'kronologi' => $r['kronologi'],
+                      ]), 'attr') ?>">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  <?php else: ?>
+                    <span class="small text-muted">Terkunci</span>
+                  <?php endif; ?>
+                </td>
               </tr>
             <?php endforeach; ?>
           </tbody>
@@ -89,6 +105,32 @@
     </div>
   </div>
 </div>
+
+<!-- Modal Edit Laporan Pending -->
+<div class="modal fade" id="modalEditLapor" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content rounded-4 border-0">
+  <form action="<?= site_url('lapor/store') ?>" method="post" enctype="multipart/form-data">
+    <?= csrf_field() ?>
+    <input type="hidden" name="id" value="">
+    <div class="modal-header"><h5 class="modal-title fw-bold">Edit Laporan Pelanggaran</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3">
+        <label class="form-label">Siswa</label>
+        <select name="id_siswa" class="form-select" required>
+          <?php foreach (($siswas ?? []) as $s): ?><option value="<?= (int) $s['id'] ?>"><?= esc($s['nis'] . ' — ' . $s['nama'] . ' (' . ($s['nama_rombel'] ?? '-') . ')') ?></option><?php endforeach; ?>
+        </select>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Jenis Pelanggaran</label>
+        <select name="id_master_pelanggaran" class="form-select" required>
+          <?php foreach (($masters ?? []) as $m): ?><option value="<?= (int) $m['id'] ?>">[<?= strtoupper(esc($m['kategori'])) ?> • <?= (int) $m['poin'] ?>] <?= esc($m['nama_pelanggaran']) ?></option><?php endforeach; ?>
+        </select>
+      </div>
+      <div class="mb-3"><label class="form-label">Kronologi</label><textarea name="kronologi" rows="3" class="form-control" required></textarea></div>
+      <div class="mb-2"><label class="form-label">Ganti Foto Bukti (Opsional)</label><input type="file" name="foto_bukti" accept="image/*" class="form-control"></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button><button type="submit" class="btn-sim btn-sim-primary">Simpan Perubahan</button></div>
+  </form>
+</div></div></div>
 <?= $this->endSection() ?>
 
 <?= $this->section('scripts') ?>
