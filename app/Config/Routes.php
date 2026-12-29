@@ -100,4 +100,13 @@ $routes->group('', ['filter' => 'auth'], static function (RouteCollection $route
     $routes->get('siakad/supervisi', 'Siakad\SiakadController::supervisi', ['filter' => 'role:admin,waka_kurikulum,kepsek']);
     $routes->post('siakad/supervisi/store', 'Siakad\SiakadController::storeSupervisi', ['filter' => 'role:admin,waka_kurikulum,kepsek']);
     $routes->get('siakad/supervisi/pdf/(:num)', 'Siakad\SiakadController::supervisiPdf/$1', ['filter' => 'role:admin,waka_kurikulum,kepsek,asesor']);
+
+    // Portal SPMI & Mode Asesor
+    $routes->get('spmi', 'Spmi\SpmiController::index', ['filter' => 'role:admin,tpmps,kepsek,waka_kurikulum']);
+    $routes->get('spmi/asesor', 'Spmi\SpmiController::asesor', ['filter' => 'role:admin,tpmps,kepsek,waka_kurikulum,asesor']);
+    $routes->get('spmi/drilldown/(:segment)', 'Spmi\SpmiController::drilldown/$1', ['filter' => 'role:admin,tpmps,kepsek,waka_kurikulum,asesor']);
+    $routes->post('spmi/standar/store', 'Spmi\SpmiController::storeStandar', ['filter' => 'role:admin,tpmps,kepsek,waka_kurikulum']);
+    $routes->post('spmi/dokumen/store', 'Spmi\SpmiController::storeDokumen', ['filter' => 'role:admin,tpmps,kepsek,waka_kurikulum']);
+    $routes->post('spmi/rtl/store', 'Spmi\SpmiController::storeAuditRtl', ['filter' => 'role:admin,tpmps,kepsek,waka_kurikulum']);
+    $routes->post('spmi/rtl/approve/(:num)', 'Spmi\SpmiController::approveKepsek/$1', ['filter' => 'role:admin,kepsek']);
 });
