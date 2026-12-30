@@ -6,249 +6,191 @@ $can      = static fn (string $perm): bool => isset($auth) ? $auth->can($perm, $
 $roleCode = (string) ($authUser['role'] ?? 'guru');
 $roleLbl  = sim_role_label($roleCode);
 $hour     = (int) date('H');
-$greeting = $hour < 11 ? 'Selamat Pagi' : ($hour < 15 ? 'Selamat Siang' : ($hour < 19 ? 'Selamat Sore' : 'Selamat Malam'));
+$greeting = $hour < 11 ? 'Selamat Pagi' : ($hour < 15 ? 'Selamat Siang' : ($hour < 18 ? 'Selamat Sore' : 'Selamat Malam'));
 
-// Build role-filtered App Launcher tiles with contextual copy per role
 $apps = [];
 
-if ($can('siakad.guru') || $can('siakad.manage')) {
-    $isWakaView = $can('siakad.manage');
+if ($can('master.manage') || $can('kartu.print')) {
+    $mUrl = $can('master.manage') ? site_url('master/siswa') : site_url('kartu');
     $apps[] = [
-        'title' => 'SIAKAD & Kurikulum',
-        'icon'  => 'bi-mortarboard-fill',
-        'cls'   => 'mod-navy',
-        'url'   => site_url('siakad'),
-        'badge' => $isWakaView && ($stats['pend_perangkat'] ?? 0) > 0 ? ($stats['pend_perangkat'] . ' perlu validasi') : '',
-        'bcls'  => 'sim-badge-amber',
-        'desc'  => $isWakaView
-            ? 'Dashboard Waka Kurikulum: monitoring KBM, penugasan inval, jadwal anti-bentrok, PKL, validasi perangkat & supervisi.'
-            : 'Dashboard Guru: jadwal mengajar Anda hari ini, pengisian jurnal KBM terhubung gerbang, dan unggah perangkat ajar.',
-        'foot'  => $isWakaView ? 'Buka Dashboard Waka' : 'Buka Dashboard Guru',
-        'load'  => 'Membuka SIAKAD & Kurikulum...',
+        'key'   => 'master',
+        'title' => $can('master.manage') ? 'Master Data' : 'Cetak Kartu',
+        'sub'   => $can('master.manage') ? 'Siswa, Guru & CR80' : 'CR80 QR & Barcode',
+        'cat'   => 'pondasi',
+        'icon'  => $can('master.manage') ? 'bi-database-fill' : 'bi-credit-card-2-front-fill',
+        'sq'    => $can('master.manage') ? 'sq-master' : 'sq-kartu',
+        'url'   => $mUrl,
+        'badge' => 0,
+        'load'  => 'Membuka Master Data & Kartu...',
     ];
 }
 
 if ($can('presensi.scan') || $can('presensi.rekap')) {
     $pUrl = $can('presensi.scan') ? site_url('presensi/scan') : site_url('presensi/rekap');
     $apps[] = [
-        'title' => 'E-Presensi & WA',
+        'key'   => 'presensi',
+        'title' => 'E-Presensi',
+        'sub'   => $can('presensi.scan') ? 'Scan Gerbang & WA' : 'Rekap & Validasi Izin',
+        'cat'   => 'kesiswaan',
         'icon'  => 'bi-qr-code-scan',
-        'cls'   => 'mod-emerald',
+        'sq'    => 'sq-presensi',
         'url'   => $pUrl,
-        'badge' => ($stats['pending_izin'] ?? 0) > 0 ? ($stats['pending_izin'] . ' izin pending') : '',
-        'bcls'  => 'sim-badge-amber',
-        'desc'  => $can('presensi.scan')
-            ? 'Kios scan kartu warga (<100 ms), tutup Alfa harian, antrean WA orang tua, dan rekap kehadiran.'
-            : 'Rekap kehadiran siswa sesuai kelas/dampingan Anda, jejak audit koreksi, dan validasi izin orang tua.',
-        'foot'  => $can('presensi.scan') ? 'Buka Kios & Rekap' : 'Buka Rekap Kehadiran',
+        'badge' => (int) ($stats['pending_izin'] ?? 0) + (int) ($stats['wa_pending'] ?? 0),
         'load'  => 'Membuka E-Presensi & WA...',
+    ];
+}
+
+if ($can('lapor.submit')) {
+    $apps[] = [
+        'key'   => 'lapor',
+        'title' => 'Portal Lapor',
+        'sub'   => 'Lapor Cepat Guru',
+        'cat'   => 'kesiswaan',
+        'icon'  => 'bi-flag-fill',
+        'sq'    => 'sq-lapor',
+        'url'   => site_url('lapor'),
+        'badge' => 0,
+        'load'  => 'Membuka Portal Lapor Guru...',
     ];
 }
 
 if ($can('bk.validate') || $can('bk.manage') || $can('bk.konseling_private')) {
     $bUrl = $can('bk.konseling_private') ? site_url('bk/konseling') : ($can('bk.manage') ? site_url('bk') : site_url('bk/validasi'));
     $apps[] = [
-        'title' => 'Bimbingan Konseling (E-BK)',
-        'icon'  => 'bi-heart-pulse-fill',
-        'cls'   => 'mod-amber',
+        'key'   => 'bk',
+        'title' => 'E-BK & Poin',
+        'sub'   => $can('bk.konseling_private') ? 'Ruang Privat & Surat' : 'Validasi & Prestasi',
+        'cat'   => 'kesiswaan',
+        'icon'  => 'bi-shield-exclamation',
+        'sq'    => 'sq-bk',
         'url'   => $bUrl,
-        'badge' => ($stats['pending_lapor'] ?? 0) > 0 ? ($stats['pending_lapor'] . ' laporan baru') : '',
-        'bcls'  => 'sim-badge-rose',
-        'desc'  => $can('bk.konseling_private')
-            ? 'Ruang konseling psikologis privat khusus Guru BK, validasi berjenjang, ambang poin 25/50/75+, Surat PDF & prestasi.'
-            : 'Validasi laporan pelanggaran beraudit SPMI, pantauan ambang poin pembinaan, Surat Panggilan PDF & galeri prestasi.',
-        'foot'  => $can('bk.konseling_private') ? 'Buka Ruang Privat BK' : 'Buka Dashboard E-BK',
+        'badge' => (int) ($stats['pending_lapor'] ?? 0),
         'load'  => 'Membuka Bimbingan Konseling...',
-    ];
-}
-
-if ($can('lapor.submit')) {
-    $apps[] = [
-        'title' => 'Portal Lapor Guru',
-        'icon'  => 'bi-flag-fill',
-        'cls'   => 'mod-rose',
-        'url'   => site_url('lapor'),
-        'badge' => '',
-        'bcls'  => '',
-        'desc'  => 'Formulir pelaporan cepat ramah HP bagi guru. Kategori berat otomatis mengantrekan notifikasi WA ke Wali Kelas & BK.',
-        'foot'  => 'Buka Formulir Lapor',
-        'load'  => 'Membuka Portal Lapor Guru...',
-    ];
-}
-
-if ($can('perpus.manage')) {
-    $apps[] = [
-        'title' => 'Perpustakaan Sekolah',
-        'icon'  => 'bi-book-half',
-        'cls'   => 'mod-teal',
-        'url'   => site_url('perpus'),
-        'badge' => '',
-        'bcls'  => '',
-        'desc'  => 'Sirkulasi peminjaman & pengembalian buku metode double-scan Kartu Warga + barcode buku, katalog & stiker.',
-        'foot'  => 'Buka Perpustakaan',
-        'load'  => 'Membuka Perpustakaan Sekolah...',
     ];
 }
 
 if ($can('sarpras.manage')) {
     $apps[] = [
-        'title' => 'Sarpras Bengkel & Alat',
-        'icon'  => 'bi-tools',
-        'cls'   => 'mod-slate',
+        'key'   => 'sarpras',
+        'title' => 'Sarpras',
+        'sub'   => 'Bengkel & Sarana',
+        'cat'   => 'sarpras',
+        'icon'  => 'bi-wrench-adjustable',
+        'sq'    => 'sq-sarpras',
         'url'   => site_url('sarpras'),
-        'badge' => ($stats['pinjam_aktif'] ?? 0) > 0 ? ($stats['pinjam_aktif'] . ' aktif') : '',
-        'bcls'  => 'sim-badge-indigo',
-        'desc'  => 'Sirkulasi alat praktik bengkel (TKJ/RPL/TKR/Kuliner), cek kondisi pengembalian, log pemeliharaan & stiker barcode.',
-        'foot'  => 'Buka Sarpras Bengkel',
+        'badge' => (int) ($stats['pinjam_aktif'] ?? 0),
         'load'  => 'Membuka Sarpras Bengkel...',
     ];
 }
 
-if ($can('master.manage') || $can('kartu.print')) {
-    $mUrl = $can('master.manage') ? site_url('master/siswa') : site_url('kartu');
+if ($can('perpus.manage')) {
     $apps[] = [
-        'title' => 'Master Data & Kartu CR80',
-        'icon'  => 'bi-database-fill',
-        'cls'   => 'mod-indigo',
-        'url'   => $mUrl,
-        'badge' => '',
-        'bcls'  => '',
-        'desc'  => $can('master.manage')
-            ? 'Tahun Ajaran, Jurusan, Guru/Staf, Rombel (Wali Kelas), Siswa (Guru Wali), Import CSV Dapodik, Akun SSO & Cetak Kartu.'
-            : 'Studio cetak Kartu Warga CR80 (85,6 × 53,98 mm) Siswa, Guru & Staf dengan Barcode Code-128 dan QR ISO.',
-        'foot'  => $can('master.manage') ? 'Kelola Master Data' : 'Buka Studio Kartu',
-        'load'  => 'Membuka Master Data & Kartu...',
+        'key'   => 'perpus',
+        'title' => 'Perpustakaan',
+        'sub'   => 'Katalog & Sirkulasi',
+        'cat'   => 'sarpras',
+        'icon'  => 'bi-book-half',
+        'sq'    => 'sq-perpus',
+        'url'   => site_url('perpus'),
+        'badge' => 0,
+        'load'  => 'Membuka Perpustakaan Digital...',
+    ];
+}
+
+if ($can('siakad.guru') || $can('siakad.manage')) {
+    $isWakaView = $can('siakad.manage');
+    $apps[] = [
+        'key'   => 'siakad',
+        'title' => 'SIAKAD',
+        'sub'   => $isWakaView ? 'Dashboard Waka & KBM' : 'Dashboard Guru & Jurnal',
+        'cat'   => 'akademik',
+        'icon'  => 'bi-mortarboard-fill',
+        'sq'    => 'sq-siakad',
+        'url'   => site_url('siakad'),
+        'badge' => $isWakaView ? (int) ($stats['pend_perangkat'] ?? 0) : 0,
+        'load'  => 'Membuka SIAKAD & Kurikulum...',
     ];
 }
 
 if ($can('spmi.view')) {
     $sUrl = $can('spmi.manage') ? site_url('spmi') : site_url('spmi/asesor');
     $apps[] = [
-        'title' => 'Portal SPMI (PPEPP)',
-        'icon'  => 'bi-bar-chart-line-fill',
-        'cls'   => 'mod-gold',
+        'key'   => 'spmi',
+        'title' => 'Portal SPMI',
+        'sub'   => 'Muara BAN-PDM PPEPP',
+        'cat'   => 'mutu',
+        'icon'  => 'bi-award-fill',
+        'sq'    => 'sq-spmi',
         'url'   => $sUrl,
-        'badge' => ($stats['rtl_pending'] ?? 0) > 0 ? ($stats['rtl_pending'] . ' RTL tunggu') : '',
-        'bcls'  => 'sim-badge-indigo',
-        'desc'  => 'Muara mutu sekolah berbasis Auto-Link live query BAN-PDM, dokumen KSP/SK/SOP, Audit Mutu Internal & Mode Asesor.',
-        'foot'  => 'Buka Portal SPMI',
+        'badge' => (int) ($stats['rtl_pending'] ?? 0),
         'load'  => 'Membuka Portal SPMI...',
     ];
 }
 ?>
 
-<!-- Institutional Role Greeting Hero -->
-<section class="sim-portal-hero">
-  <div class="sim-portal-hero-left">
-    <img src="<?= base_url('assets/img/logo-smkn1-masbagik.png') ?>" alt="Logo SMKN 1 Masbagik" class="sim-portal-emblem">
-    <div class="min-w-0">
-      <h1 class="sim-portal-greeting"><?= esc($greeting) ?>, <?= esc($authUser['nama_lengkap'] ?? 'Pengguna') ?></h1>
-      <div class="sim-portal-meta">
-        <span class="sim-badge sim-badge-indigo"><?= esc($roleLbl) ?></span>
-        <span>•</span>
-        <span>TA <?= esc($activeTa['nama'] ?? '2026/2027') ?> (<?= esc($activeTa['semester'] ?? 'Ganjil') ?>)</span>
-        <span>•</span>
-        <span><?= count($apps) ?> aplikasi aktif untuk akun Anda</span>
-      </div>
-    </div>
+<!-- Centered Launchpad Greeting & Category Filter Pills -->
+<section class="sim-launchpad-hero">
+  <div class="sim-ta-pulse-pill glass-panel">
+    <span class="sim-pulse-dot"></span>
+    <span>Tahun Ajaran Aktif <?= esc($activeTa['nama'] ?? '2026/2027') ?> <?= esc($activeTa['semester'] ?? 'Ganjil') ?></span>
   </div>
+  <h1 class="sim-launchpad-greeting"><?= esc($greeting) ?>, <?= esc($authUser['nama_lengkap'] ?? 'Pengguna') ?> — <?= esc($roleLbl) ?></h1>
+  <p class="sim-launchpad-sub">
+    Sentuh ikon aplikasi di bawah untuk membuka dashboard khusus sesuai peran Anda (<?= count($apps) ?> aplikasi aktif).
+  </p>
 
-  <div class="sim-portal-stats-strip">
-    <?php if ($roleCode === 'waka_kurikulum'): ?>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Jadwal Hari Ini</div>
-        <div class="sim-mini-stat-val"><?= (int) ($stats['jadwal_today'] ?? 0) ?> Kelas</div>
-      </div>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Jurnal Terisi</div>
-        <div class="sim-mini-stat-val text-success"><?= (int) ($stats['jurnal_today'] ?? 0) ?></div>
-      </div>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Perangkat Pending</div>
-        <div class="sim-mini-stat-val text-warning"><?= (int) ($stats['pend_perangkat'] ?? 0) ?></div>
-      </div>
-    <?php elseif ($roleCode === 'guru'): ?>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Jadwal Saya</div>
-        <div class="sim-mini-stat-val"><?= (int) ($stats['my_jadwal'] ?? 0) ?> Sesi</div>
-      </div>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Izin Menunggu</div>
-        <div class="sim-mini-stat-val text-warning"><?= (int) ($stats['pending_izin'] ?? 0) ?></div>
-      </div>
-    <?php else: ?>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Hadir Hari Ini</div>
-        <div class="sim-mini-stat-val text-success"><?= (int) ($stats['hadir_hari_ini'] ?? 0) ?> / <?= (int) ($stats['total_siswa'] ?? 0) ?></div>
-      </div>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">Antrean Validasi</div>
-        <div class="sim-mini-stat-val text-warning"><?= (int) ($stats['pending_lapor'] ?? 0) + (int) ($stats['pending_izin'] ?? 0) ?></div>
-      </div>
-      <div class="sim-mini-stat">
-        <div class="sim-mini-stat-label">WA Outbox</div>
-        <div class="sim-mini-stat-val"><?= (int) ($stats['wa_pending'] ?? 0) ?> antre</div>
-      </div>
-    <?php endif; ?>
+  <div class="sim-cat-pills">
+    <button type="button" class="glass-pill active" data-cat-pill="all">Semua</button>
+    <button type="button" class="glass-pill" data-cat-pill="pondasi">Pondasi</button>
+    <button type="button" class="glass-pill" data-cat-pill="kesiswaan">Kesiswaan &amp; BK</button>
+    <button type="button" class="glass-pill" data-cat-pill="akademik">Akademik</button>
+    <button type="button" class="glass-pill" data-cat-pill="sarpras">Sarpras</button>
+    <button type="button" class="glass-pill" data-cat-pill="mutu">Mutu SPMI</button>
   </div>
 </section>
 
-<!-- App Launcher Grid -->
-<div class="sim-launcher-heading">
-  <div>
-    <h2>Daftar Aplikasi Layanan Sekolah</h2>
-    <div class="text-muted small">Klik salah satu ikon aplikasi untuk masuk ke ruang kerja khusus modul tersebut.</div>
-  </div>
-  <a href="<?= site_url('presensi/izin-ortu') ?>" target="_blank" class="btn-sim btn-soft-emerald btn-sim-sm">
-    <i class="bi bi-envelope-paper-heart"></i> Portal Izin Orang Tua (Publik)
-  </a>
-</div>
-
+<!-- 3D Glossy Squircle Launchpad Grid -->
 <div class="sim-launcher-grid">
   <?php foreach ($apps as $idx => $app): ?>
-    <a href="<?= $app['url'] ?>" class="sim-app-tile" style="animation-delay: <?= $idx * 45 ?>ms" data-load-msg="<?= esc($app['load']) ?>">
-      <div>
-        <div class="sim-app-tile-top">
-          <div class="sim-app-icon <?= esc($app['cls']) ?>">
-            <i class="bi <?= esc($app['icon']) ?>"></i>
-          </div>
-          <?php if ($app['badge'] !== ''): ?>
-            <span class="sim-badge <?= esc($app['bcls']) ?>"><?= esc($app['badge']) ?></span>
-          <?php endif; ?>
+    <a href="<?= $app['url'] ?>" class="sim-app-tile" data-cat="<?= esc($app['cat']) ?>" style="animation-delay: <?= $idx * 45 ?>ms" data-load-msg="<?= esc($app['load']) ?>">
+      <div class="sim-app-tile-icon-box">
+        <div class="sim-squircle <?= esc($app['sq']) ?>">
+          <i class="bi <?= esc($app['icon']) ?>"></i>
         </div>
-        <div class="sim-app-title"><?= esc($app['title']) ?></div>
-        <div class="sim-app-desc"><?= esc($app['desc']) ?></div>
+        <?php if ($app['badge'] > 0): ?>
+          <span class="sim-icon-badge"><?= (int) $app['badge'] ?></span>
+        <?php endif; ?>
       </div>
-      <div class="sim-app-foot">
-        <span><?= esc($app['foot']) ?></span>
-        <i class="bi bi-arrow-right"></i>
-      </div>
+      <div class="sim-app-title"><?= esc($app['title']) ?></div>
+      <div class="sim-app-desc"><?= esc($app['sub']) ?></div>
     </a>
   <?php endforeach; ?>
 </div>
 
-<?php if ($can('presensi.rekap') && ! empty($recentScan)): ?>
-<div class="sim-card">
-  <div class="sim-card-header">
-    <h3 class="sim-card-title"><i class="bi bi-clock-history text-primary"></i> Ringkasan Presensi Gerbang Terbaru</h3>
-    <a href="<?= site_url('presensi/rekap') ?>" class="btn-sim btn-soft-indigo btn-sim-sm" data-load-msg="Membuka Rekap E-Presensi...">Buka E-Presensi →</a>
-  </div>
-  <div class="sim-table-wrap">
-    <table class="sim-table">
-      <thead><tr><th>Siswa</th><th>Kelas</th><th>Tanggal</th><th>Jam Masuk</th><th>Status</th></tr></thead>
-      <tbody>
-        <?php foreach ($recentScan as $row): ?>
-          <tr>
-            <td><span class="fw-semibold"><?= esc($row['nama_siswa']) ?></span> <span class="font-mono-code text-muted ms-1"><?= esc($row['nis']) ?></span></td>
-            <td><?= esc($row['nama_rombel'] ?? '-') ?></td>
-            <td class="font-mono-code"><?= esc($row['tanggal']) ?></td>
-            <td class="font-mono-code"><?= esc($row['jam_masuk'] ?? '-') ?></td>
-            <td><span class="sim-badge <?= sim_badge_class((string) $row['status']) ?>"><?= esc($row['status']) ?></span></td>
-          </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
+<div id="portalEmptyState" class="d-none text-center py-5 glass-panel rounded-4 mx-auto" style="max-width:420px">
+  <div class="fw-bold mb-1">Aplikasi tidak ditemukan</div>
+  <div class="small text-muted mb-3">Coba kata kunci lain atau reset filter di Dock bawah.</div>
+  <button type="button" onclick="simResetPortalFilter()" class="btn-sim btn-sim-outline btn-sim-sm">Reset Filter</button>
+</div>
+
+<!-- Floating Glossy macOS Dock -->
+<div class="sim-floating-dock-wrap">
+  <div class="sim-floating-dock">
+    <?php foreach (array_slice($apps, 0, 4) as $dockApp): ?>
+      <a href="<?= $dockApp['url'] ?>" class="sim-squircle sim-dock-item <?= esc($dockApp['sq']) ?>" data-load-msg="<?= esc($dockApp['load']) ?>">
+        <span class="sim-dock-tooltip"><?= esc($dockApp['title']) ?></span>
+        <i class="bi <?= esc($dockApp['icon']) ?>"></i>
+      </a>
+    <?php endforeach; ?>
+    <div class="sim-dock-divider"></div>
+    <a href="<?= site_url('presensi/izin-ortu') ?>" target="_blank" class="sim-squircle sim-dock-item sq-kartu">
+      <span class="sim-dock-tooltip">Portal Izin Ortu</span>
+      <i class="bi bi-envelope-paper-heart-fill"></i>
+    </a>
+    <button type="button" onclick="simResetPortalFilter()" class="sim-squircle sim-dock-item sq-slate border-0">
+      <span class="sim-dock-tooltip">Reset Filter</span>
+      <i class="bi bi-arrow-counterclockwise"></i>
+    </button>
   </div>
 </div>
-<?php endif; ?>
 <?= $this->endSection() ?>

@@ -42,24 +42,26 @@ class SiakadFlowTest extends SimTestCase
     {
         $siakad   = new SiakadService($this->db);
         $presensi = new PresensiService($this->db);
+        $start    = date('Y-m-d', strtotime('+1 day'));
+        $end      = date('Y-m-d', strtotime('+7 days'));
 
-        // Mark XI TKJ 1 (rombel 1) on PKL for 2026-12-30..2027-01-05
+        // Mark XI TKJ 1 (rombel 1) on PKL for $start..$end
         $siakad->syncPklPeriod([
             'nama_kegiatan'   => 'PKL Gelombang 1 TKJ',
             'id_rombel'       => 1,
-            'tanggal_mulai'   => '2026-12-30',
-            'tanggal_selesai' => '2027-01-05',
+            'tanggal_mulai'   => $start,
+            'tanggal_selesai' => $end,
             'lokasi_dudi'     => 'PT Telkom & ISP Lombok',
         ], 7);
 
-        $presensi->closeDailyAlfa('2026-12-30', 2);
+        $presensi->closeDailyAlfa($start, 2);
 
         // XI TKJ 1 (student 1) must NOT be marked Alfa
-        $sTkj = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', '2026-12-30')->get()->getRowArray();
+        $sTkj = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', $start)->get()->getRowArray();
         $this->assertTrue($sTkj === null, 'PKL rombel XI TKJ 1 excluded from Alfa');
 
         // XI RPL 1 (student 5) MUST still be marked Alfa because it is NOT on PKL
-        $sRpl = $this->db->table('presensi_harian')->where('id_siswa', 5)->where('tanggal', '2026-12-30')->get()->getRowArray();
+        $sRpl = $this->db->table('presensi_harian')->where('id_siswa', 5)->where('tanggal', $start)->get()->getRowArray();
         $this->assertTrue($sRpl !== null && $sRpl['status'] === 'Alfa', 'Non-PKL rombel XI RPL 1 remains effective school day');
     }
 

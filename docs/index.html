@@ -1,90 +1,33 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" class="theme-dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>SIM Terpadu &amp; Muara SPMI — SMKN 1 Masbagik</title>
-  <meta name="description" content="Portal Layanan Digital Terpadu & Muara SPMI SMKN 1 Masbagik — SIAKAD, E-Presensi, E-BK, Perpustakaan, Sarpras & Portal SPMI.">
+  <title>Portal SSO &amp; Dashboard Glossy — SMKN 1 Masbagik</title>
+  <meta name="description" content="Portal SSO Launchpad & Dashboard 8 Aplikasi Glossy — SIM Terpadu & Muara SPMI SMKN 1 Masbagik.">
   <link rel="icon" type="image/png" href="assets/img/logo-smkn1-masbagik.png">
   <link rel="stylesheet" href="assets/vendor/bootstrap/css/bootstrap.min.css">
   <link rel="stylesheet" href="assets/vendor/bootstrap-icons/font/bootstrap-icons.min.css">
   <link rel="stylesheet" href="assets/css/sim-theme.css">
-  <style>
-    .demo-login-screen {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
-      background-color: #f4f6f9;
-      background-image: radial-gradient(#d7dfeb 1px, transparent 1px);
-      background-size: 22px 22px;
-    }
-    .demo-login-card {
-      width: 100%;
-      max-width: 960px;
-      background: #ffffff;
-      border-radius: 18px;
-      border: 1px solid #e1e6ef;
-      box-shadow: 0 18px 44px -22px rgba(15, 23, 42, 0.16);
-      overflow: hidden;
-      display: grid;
-      grid-template-columns: 1.02fr 1.18fr;
-    }
-    .demo-login-brand {
-      background: #1e3a5f;
-      color: #ffffff;
-      padding: 2.25rem;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      border-right: 4px solid #d97706;
-    }
-    .demo-login-panel {
-      padding: 2.1rem 2.25rem;
-    }
-    .demo-role-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 0.45rem;
-    }
-    .demo-role-btn {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 0.4rem;
-      padding: 0.48rem 0.65rem;
-      border-radius: 9px;
-      border: 1px solid #e1e6ef;
-      background: #f8fafc;
-      color: #1e293b;
-      font-size: 0.77rem;
-      font-weight: 600;
-      text-align: left;
-      cursor: pointer;
-      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
-    }
-    .demo-role-btn:hover {
-      background: #eff4fb;
-      border-color: #1e3a5f;
-      color: #1e3a5f;
-    }
-    .demo-role-btn small {
-      font-size: 0.66rem;
-      font-weight: 500;
-      color: #64748b;
-      display: block;
-    }
-    @media (max-width: 820px) {
-      .demo-login-card { grid-template-columns: 1fr; }
-      .demo-login-brand { padding: 1.6rem; border-right: 0; border-bottom: 4px solid #d97706; }
-      .demo-login-panel { padding: 1.5rem; }
-    }
-  </style>
+  <script>
+    (function(){
+      var t = localStorage.getItem('sim_glossy_theme') === 'light' ? 'light' : 'dark';
+      document.documentElement.classList.toggle('theme-dark', t === 'dark');
+      document.documentElement.classList.toggle('theme-light', t === 'light');
+    })();
+  </script>
 </head>
-<body class="sim-portal-mode">
+<body class="sim-portal-mode" data-app="portal">
 
-<!-- Branded School-Logo Loading Overlay -->
+<!-- Ambient Aurora Mesh Orbs -->
+<div class="aurora-layer" aria-hidden="true">
+  <div class="aurora-orb orb-1"></div>
+  <div class="aurora-orb orb-2"></div>
+  <div class="aurora-orb orb-3"></div>
+  <div class="aurora-orb orb-4"></div>
+</div>
+
+<!-- Branded SMKN 1 Masbagik School-Logo Loading Overlay -->
 <div class="sim-logo-loader is-active" id="simLogoLoader" role="status" aria-live="polite">
   <div class="sim-loader-box">
     <div class="sim-loader-emblem">
@@ -96,171 +39,176 @@
       <img src="assets/img/logo-smkn1-masbagik.png" alt="Logo SMKN 1 Masbagik" class="sim-loader-logo-img">
     </div>
     <div class="sim-loader-school">SMK Negeri 1 Masbagik</div>
-    <div class="sim-loader-text" id="simLoaderText">Menyiapkan Portal Layanan Digital...</div>
+    <div class="sim-loader-text" id="simLoaderText">Menyiapkan Portal SSO Terpadu...</div>
     <div class="sim-loader-bar"><div class="sim-loader-bar-fill"></div></div>
   </div>
 </div>
 
-<!-- Institutional SSO Login View -->
-<div id="demoLoginView" class="demo-login-screen d-none">
-  <div class="demo-login-card">
-    <div class="demo-login-brand">
-      <div>
-        <div class="d-flex align-items-center gap-3 mb-4">
-          <img src="assets/img/logo-smkn1-masbagik.png" alt="Logo SMKN 1 Masbagik" style="width:58px;height:58px;object-fit:contain;background:#fff;border-radius:12px;padding:5px">
-          <div>
-            <div class="fw-bold" style="font-size:1.1rem;letter-spacing:-0.015em">SMK NEGERI 1 MASBAGIK</div>
-            <div style="font-size:0.78rem;color:rgba(255,255,255,0.78)">Lombok Timur • Nusa Tenggara Barat</div>
-          </div>
-        </div>
-        <h1 class="fw-bold mb-2" style="font-size:1.42rem;line-height:1.25">Portal Layanan Digital &amp; Sistem Informasi Terpadu</h1>
-        <p style="font-size:0.84rem;color:rgba(255,255,255,0.82);line-height:1.58" class="mb-4">
-          Satu akun SSO untuk mengakses SIAKAD, E-Presensi Gerbang, Bimbingan Konseling (E-BK), Perpustakaan, Sarpras Bengkel, dan Portal SPMI sesuai peran kerja Anda.
-        </p>
-        <div class="d-flex flex-column gap-2" style="font-size:0.8rem;color:rgba(255,255,255,0.88)">
-          <div><i class="bi bi-grid-3x3-gap-fill me-2" style="color:#fbbf24"></i>Portal Aplikasi terkurasi otomatis sesuai jabatan</div>
-          <div><i class="bi bi-layout-sidebar me-2" style="color:#fbbf24"></i>Ruang kerja &amp; dashboard fokus per modul yang dibuka</div>
-          <div><i class="bi bi-shield-lock-fill me-2" style="color:#fbbf24"></i>Privasi data BK &amp; cakupan kelas terjaga ketat</div>
-        </div>
-      </div>
+<!-- ========================================================================
+     VIEW 1: HALAMAN LOGIN SSO GLOSSY (450px CENTERED LIQUID GLASS CARD)
+     ======================================================================== -->
+<section id="demoLoginView" class="sim-login-screen d-none">
+  <button type="button" onclick="SimDemo.toggleTheme()" class="glass-pill sim-login-theme-btn" title="Ganti Tema Dark / Light Glossy">
+    <span data-theme-icon><i class="bi bi-sun-fill" style="color:#FBBF24"></i></span>
+    <span data-theme-label class="d-none d-sm-inline">Light Glossy</span>
+  </button>
 
-      <div class="pt-4 mt-4" style="border-top:1px solid rgba(255,255,255,0.16);font-size:0.76rem;color:rgba(255,255,255,0.72)">
-        <div class="mb-2">Layanan publik tanpa perlu login:</div>
-        <button type="button" onclick="SimDemo.openPublicIzin()" class="btn-sim btn-sim-sm" style="background:rgba(255,255,255,0.12);color:#fff;border:1px solid rgba(255,255,255,0.22)">
-          <i class="bi bi-envelope-paper-heart"></i> Portal Izin Orang Tua (NISN)
-        </button>
+  <div class="sim-login-card glass-panel">
+    <div class="d-flex flex-column align-items-center text-center mb-4">
+      <div class="sim-squircle sim-login-emblem-sq sq-siakad">
+        <img src="assets/img/logo-smkn1-masbagik.png" alt="Logo SMKN 1 Masbagik">
       </div>
+      <span class="glass-pill px-3 py-1 rounded-pill mb-2" style="font-size:0.68rem;font-weight:800;letter-spacing:0.08em;text-transform:uppercase">
+        SMKN 1 Masbagik
+      </span>
+      <h1 class="fw-extrabold mb-1" style="font-size:1.5rem;letter-spacing:-0.02em">Portal SSO Terpadu</h1>
+      <p class="small text-muted mb-0">Satu Akun untuk Seluruh Layanan Sekolah &amp; SPMI</p>
     </div>
 
-    <div class="demo-login-panel">
+    <form id="demoLoginForm" onsubmit="SimDemo.handleLoginSubmit(event)" autocomplete="off">
       <div class="mb-3">
-        <div class="text-uppercase fw-bold" style="font-size:0.68rem;letter-spacing:0.08em;color:#64748b">Single Sign-On (SSO)</div>
-        <h2 class="fw-bold mb-1" style="font-size:1.25rem">Masuk ke Portal Aplikasi</h2>
-        <div class="small text-muted">Gunakan kredensial akun atau pilih langsung simulasi peran di bawah ini.</div>
+        <label for="loginUser" class="form-label">Username</label>
+        <input type="text" id="loginUser" class="form-control" value="kurikulum" required placeholder="Contoh: admin, kurikulum, bk, guru_rpl">
       </div>
 
-      <form id="demoLoginForm" onsubmit="SimDemo.handleLoginSubmit(event)" class="mb-3">
-        <div class="row g-2 mb-3">
-          <div class="col-sm-6">
-            <label class="form-label">Username / NIP</label>
-            <input type="text" id="loginUser" class="form-control" value="kurikulum" required>
-          </div>
-          <div class="col-sm-6">
-            <label class="form-label">Kata Sandi</label>
-            <input type="password" id="loginPass" class="form-control" value="Sim12345!" required>
-          </div>
+      <div class="mb-3">
+        <label for="loginPass" class="form-label">Password</label>
+        <div class="position-relative">
+          <input type="password" id="loginPass" class="form-control pe-5" value="Sim12345!" required placeholder="••••••••">
+          <button type="button" onclick="SimDemo.toggleLoginPass(this)" aria-label="Lihat Password"
+            class="btn p-0 border-0 position-absolute top-50 end-0 translate-middle-y me-3 text-muted">
+            <i class="bi bi-eye"></i>
+          </button>
         </div>
-        <button type="submit" class="btn-sim btn-sim-primary w-100" style="padding:0.66rem 1rem">
-          <i class="bi bi-box-arrow-in-right"></i> Masuk ke Portal Aplikasi
-        </button>
-      </form>
+      </div>
 
-      <div class="pt-3" style="border-top:1px solid #e1e6ef">
-        <div class="d-flex align-items-center justify-content-between mb-2">
-          <span class="fw-bold" style="font-size:0.75rem;color:#334155">Masuk Cepat Berdasarkan Jabatan / Peran</span>
-          <span class="text-muted" style="font-size:0.7rem">1 klik langsung masuk</span>
+      <div class="mb-3 pt-1">
+        <div class="small text-muted mb-2" style="font-size:0.72rem">
+          Masuk cepat peran (atau isi akun demo — sandi <code class="font-mono-code">Sim12345!</code>):
         </div>
-        <div class="demo-role-grid">
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('waka_kurikulum')">
-            <div>Waka Kurikulum<small>SIAKAD, SPMI, Presensi</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('guru')">
-            <div>Guru Mapel RPL<small>Dashboard Guru &amp; Lapor</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('admin')">
-            <div>Admin / Operator<small>Semua 8 Aplikasi</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('wali_kelas')">
-            <div>Wali Kelas XI TKJ 1<small>SIAKAD, Presensi, BK</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('bk')">
-            <div>Guru BK (Privat)<small>Konseling Privat &amp; E-BK</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('piket')">
-            <div>Petugas Piket<small>Kios Scan &amp; Kartu</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('perpus')">
-            <div>Perpustakaan<small>Sirkulasi Buku &amp; Lapor</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('sarpras')">
-            <div>Sarpras Bengkel<small>Alat Praktik &amp; Maint.</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('kepsek')">
-            <div>Kepala Sekolah<small>SPMI, SIAKAD, Presensi</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
-          <button type="button" class="demo-role-btn" onclick="SimDemo.loginAs('asesor')">
-            <div>Asesor BAN-PDM<small>Mode Visitasi Read-Only</small></div><i class="bi bi-arrow-right-short fs-5"></i>
-          </button>
+        <div class="sim-demo-pills">
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('waka_kurikulum')">Waka Kurikulum</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('guru')">Guru Mapel</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('admin')">Admin</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('wali_kelas')">Wali Kelas</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('bk')">Guru BK</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('piket')">Piket</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('perpus')">Perpustakaan</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('sarpras')">Sarpras</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('kepsek')">Kepsek</button>
+          <button type="button" class="glass-pill" onclick="SimDemo.loginAs('asesor')">Asesor</button>
         </div>
+      </div>
+
+      <button type="submit" class="btn-glossy w-100 py-3 mt-1">
+        <span>Masuk ke Portal</span>
+        <i class="bi bi-arrow-right"></i>
+      </button>
+    </form>
+
+    <div class="mt-4 pt-3 text-center" style="border-top:1px solid var(--divider)">
+      <div class="mb-2">
+        <button type="button" onclick="SimDemo.openPublicIzin()" class="glass-pill px-3 py-1 rounded-pill" style="font-size:0.74rem;font-weight:700">
+          <i class="bi bi-envelope-paper-heart text-success"></i> Portal Izin Orang Tua (Tanpa Login)
+        </button>
+      </div>
+      <div class="text-muted" style="font-size:0.71rem">
+        Ekosistem Digital &amp; Muara Akreditasi BAN-PDM &bull; TA 2026/2027
       </div>
     </div>
   </div>
-</div>
+</section>
 
-<!-- Authenticated Application Shell -->
+<!-- ========================================================================
+     VIEW 2 & 3: PORTAL LAUNCHPAD & GLOSSY SCOPED DASHBOARD SHELL
+     ======================================================================== -->
 <div class="sim-shell d-none" id="demoAppShell">
+  <!-- LEFT GLASS SIDEBAR (Visible ONLY when an application is opened) -->
   <aside class="sim-sidebar" id="simSidebar">
     <div class="sim-sidebar-brand">
-      <img src="assets/img/logo-smkn1-masbagik.png" alt="Logo SMKN 1 Masbagik" class="sim-brand-logo">
+      <div class="sim-squircle sim-sidebar-app-sq sq-siakad" id="demoSidebarAppSq">
+        <i class="bi bi-mortarboard-fill"></i>
+      </div>
       <div class="sim-brand-text">
-        <div class="sim-brand-title">SMKN 1 MASBAGIK</div>
-        <div class="sim-brand-sub" id="demoSidebarSub">Portal Layanan Digital</div>
+        <div class="sim-brand-title" id="demoSidebarAppTitle">Aplikasi</div>
+        <div class="sim-brand-sub">SMKN 1 Masbagik</div>
       </div>
     </div>
 
-    <!-- Active App Identity + Back to Portal Launcher -->
-    <div class="sim-app-context-box" id="demoSidebarContext"></div>
+    <!-- Prominent Back to Portal Icon Button -->
+    <div class="sim-sidebar-back-wrap">
+      <button type="button" onclick="SimDemo.backToPortal()" class="btn-glossy w-100 py-2" style="font-size:0.78rem">
+        <i class="bi bi-grid-3x3-gap-fill"></i>
+        <span>Kembali ke Portal Icon</span>
+      </button>
+    </div>
 
-    <!-- Scoped Sidebar Nav: ONLY menus for the currently opened application & role -->
-    <nav class="sim-sidebar-nav" id="demoSidebarNav"></nav>
+    <!-- Scoped Sidebar Nav + 4-Col Quick App Switcher -->
+    <nav class="sim-sidebar-nav">
+      <div id="demoSidebarNav"></div>
+      <div id="demoSidebarQuickWrap" class="mt-3">
+        <div class="sim-nav-section">Pindah Cepat Aplikasi</div>
+        <div class="sim-sidebar-quick-grid" id="demoSidebarQuickApps"></div>
+      </div>
+    </nav>
 
     <div class="sim-sidebar-footer">
-      <button type="button" onclick="SimDemo.go('izin_ortu')" class="btn-sim btn-soft-emerald btn-sim-sm w-100 mb-2">
-        <i class="bi bi-envelope-paper-heart"></i><span class="sim-hide-mini">Portal Izin Ortu</span>
-      </button>
+      <div class="d-flex align-items-center justify-content-between small text-muted mb-2" style="font-size:0.7rem">
+        <span>TA 2026/2027 Ganjil</span>
+        <span class="font-mono-code fw-bold">WITA</span>
+      </div>
       <button type="button" onclick="SimDemo.logout()" class="btn-sim btn-soft-rose btn-sim-sm w-100">
-        <i class="bi bi-box-arrow-right"></i><span class="sim-hide-mini">Keluar SSO</span>
+        <i class="bi bi-box-arrow-right"></i><span>Keluar SSO</span>
       </button>
     </div>
   </aside>
 
   <div class="sim-backdrop" id="simBackdrop"></div>
 
+  <!-- MAIN AREA -->
   <div class="sim-main">
     <header class="sim-topbar">
       <div class="sim-topbar-left">
-        <!-- Visible in Portal Launcher Mode -->
-        <a href="javascript:void(0)" onclick="SimDemo.backToPortal()" id="demoTopbarPortalBrand" class="d-flex align-items-center gap-2 text-decoration-none text-dark min-w-0">
-          <img src="assets/img/logo-smkn1-masbagik.png" alt="SMKN 1 Masbagik" class="flex-shrink-0" style="width:32px;height:32px;object-fit:contain">
-          <div class="min-w-0" style="line-height:1.15">
-            <div class="fw-bold text-truncate" style="font-size:0.88rem;letter-spacing:-0.015em">SMKN 1 Masbagik</div>
-            <div class="text-muted d-none d-sm-block text-truncate" style="font-size:0.69rem">Portal Layanan Digital Terpadu</div>
+        <!-- Visible in Portal Launchpad Mode -->
+        <a href="javascript:void(0)" onclick="SimDemo.backToPortal()" id="demoTopbarPortalBrand" class="d-flex align-items-center gap-2 text-decoration-none min-w-0">
+          <div class="sim-squircle sq-siakad flex-shrink-0" style="width:36px;height:36px;border-radius:11px">
+            <img src="assets/img/logo-smkn1-masbagik.png" alt="SMKN 1 Masbagik" style="width:24px;height:24px;object-fit:contain">
+          </div>
+          <div class="min-w-0 d-none d-sm-block" style="line-height:1.15">
+            <div class="fw-extrabold text-truncate" style="font-size:0.88rem;color:var(--text-primary)">SMKN 1 Masbagik</div>
+            <div class="font-mono-code text-muted text-truncate" style="font-size:0.68rem" data-wita-clock="full">WITA</div>
           </div>
         </a>
 
-        <!-- Visible Inside Opened Module -->
+        <!-- Visible Inside Opened Module Dashboard -->
         <div id="demoTopbarAppControls" class="d-none align-items-center gap-2 min-w-0">
-          <button type="button" class="btn-icon-sm btn-soft-slate" id="simSidebarToggle" title="Lipat / Buka Menu">
+          <button type="button" class="btn-icon-sm flex-shrink-0" id="simSidebarToggle" title="Toggle Sidebar">
             <i class="bi bi-list fs-5"></i>
           </button>
-          <div class="dropdown" id="demoSwitcherWrap">
-            <button type="button" class="btn-icon-sm btn-soft-indigo" data-bs-toggle="dropdown" aria-expanded="false" title="Pindah Aplikasi Cepat">
-              <i class="bi bi-grid-3x3-gap-fill"></i>
-            </button>
-            <div class="dropdown-menu sim-switcher-menu">
-              <div class="d-flex align-items-center justify-content-between mb-2 px-1">
-                <span class="small fw-bold text-muted">Aplikasi Anda</span>
-                <a href="javascript:void(0)" onclick="SimDemo.backToPortal()" class="small fw-bold text-decoration-none">Portal Utama →</a>
-              </div>
-              <div class="sim-switcher-grid" id="demoSwitcherGrid"></div>
+          <button type="button" onclick="SimDemo.backToPortal()" class="glass-pill px-3 py-1 rounded-3 d-none d-sm-inline-flex flex-shrink-0" style="font-size:0.75rem;font-weight:700">
+            <i class="bi bi-grid-3x3-gap-fill"></i><span>Portal Icon</span>
+          </button>
+          <div class="min-w-0" style="line-height:1.18">
+            <h1 class="sim-page-title" id="demoPageTitle">Dashboard</h1>
+            <div class="small text-muted d-none d-md-flex align-items-center gap-2" style="font-size:0.7rem">
+              <span id="demoTopbarRoleSub">Waka Kurikulum</span>
+              <span>&bull;</span>
+              <span class="font-mono-code" data-wita-clock="time">--:--:-- WITA</span>
             </div>
           </div>
-          <h1 class="sim-page-title" id="demoPageTitle">Portal Aplikasi</h1>
+        </div>
+      </div>
+
+      <!-- Center Glass Search Box (Visible ONLY in Portal Launchpad Mode) -->
+      <div id="demoPortalSearchWrap" class="d-none d-md-block flex-grow-1" style="max-width:340px">
+        <div class="position-relative">
+          <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted" style="font-size:0.8rem"></i>
+          <input type="text" id="searchIconInput" oninput="SimDemo.setSearch(this.value)" class="form-control form-control-sm ps-5" placeholder="Cari aplikasi...">
         </div>
       </div>
 
       <div class="sim-topbar-right">
-        <select id="demoRoleSelect" onchange="SimDemo.switchRole(this.value)" class="form-select form-select-sm" style="width:auto;max-width:clamp(132px, 38vw, 200px);font-weight:600" title="Ganti Peran / Akun">
+        <select id="demoRoleSelect" onchange="SimDemo.switchRole(this.value)" class="form-select form-select-sm" style="width:auto;max-width:clamp(124px, 36vw, 185px);font-weight:700" title="Ganti Peran / Akun">
           <option value="waka_kurikulum">Waka Kurikulum</option>
           <option value="guru">Guru Mapel RPL</option>
           <option value="admin">Admin Operator</option>
@@ -275,28 +223,48 @@
           <option value="asesor">Asesor Read-Only</option>
         </select>
 
-        <div class="sim-user-chip">
-          <span class="sim-avatar" id="demoAvatar">AH</span>
-          <div class="d-none d-md-block" style="line-height:1.15">
-            <div class="fw-bold" style="font-size:0.79rem" id="demoUserName">Ahmad Hidayat, S.Kom.</div>
-            <div class="text-muted" style="font-size:0.68rem" id="demoUserRole">Waka Kurikulum &amp; TPMPS</div>
+        <!-- Theme Toggle Dark / Light Glossy -->
+        <button type="button" onclick="SimDemo.toggleTheme()" class="btn-icon-sm" title="Ganti Tema Dark / Light Glossy">
+          <span data-theme-icon><i class="bi bi-sun-fill" style="color:#FBBF24"></i></span>
+        </button>
+
+        <!-- Notification Bell Dropdown -->
+        <div class="dropdown d-none d-sm-block">
+          <button type="button" class="btn-icon-sm position-relative" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi Sistem">
+            <i class="bi bi-bell"></i>
+            <span class="position-absolute top-0 end-0 translate-middle p-1 rounded-circle bg-danger" style="width:8px;height:8px;margin-top:7px;margin-right:2px"></span>
+          </button>
+          <div class="dropdown-menu dropdown-menu-end p-3" style="width:295px">
+            <div class="d-flex align-items-center justify-content-between pb-2 mb-2" style="border-bottom:1px solid var(--divider)">
+              <span class="fw-bold small">Notifikasi Sistem</span>
+              <span class="sim-badge sim-badge-rose" id="demoNotifCount">Aktif</span>
+            </div>
+            <div id="demoNotifList" class="d-flex flex-column gap-2 small"></div>
           </div>
         </div>
 
-        <button type="button" onclick="SimDemo.logout()" id="demoTopbarLogout" class="btn-sim btn-soft-rose btn-sim-sm" title="Keluar / Ganti Akun">
-          <i class="bi bi-box-arrow-right"></i><span class="d-none d-lg-inline">Keluar</span>
+        <div class="sim-user-chip d-none d-md-inline-flex">
+          <span class="sim-avatar" id="demoAvatar">AH</span>
+          <div style="line-height:1.15">
+            <div class="fw-bold" style="font-size:0.76rem" id="demoUserName">Ahmad Hidayat</div>
+            <div class="text-muted" style="font-size:0.65rem" id="demoUserRole">Waka Kurikulum</div>
+          </div>
+        </div>
+
+        <button type="button" onclick="SimDemo.logout()" id="demoTopbarLogout" class="btn-icon-sm btn-soft-rose" title="Keluar SSO">
+          <i class="bi bi-box-arrow-right"></i>
         </button>
       </div>
     </header>
 
-    <main class="sim-portal-wrap" id="demoRoot"></main>
+    <main class="sim-launchpad-wrap" id="demoRoot"></main>
   </div>
 </div>
 
-<!-- Universal Demo Edit Modal -->
+<!-- Universal Glossy Demo Edit Modal -->
 <div class="modal fade" id="demoEditModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content rounded-4 border-0">
+    <div class="modal-content">
       <form id="demoEditForm" onsubmit="SimDemo.saveEditEntity(event)">
         <div class="modal-header">
           <h5 class="modal-title fw-bold" id="demoEditTitle">Edit Data</h5>

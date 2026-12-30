@@ -4,28 +4,59 @@
 (function (global) {
   'use strict';
 
+  const THEME_KEY = 'sim_glossy_theme';
   let currentPage = 'portal';
   let currentSub = '';
+  let currentCat = 'all';
+  let currentSearch = '';
   let verifiedOrtuSiswa = null;
   let spmiChartInstance = null;
   let loaderTimer = null;
 
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
 
+  function getTheme() {
+    return localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark';
+  }
+  function applyTheme(mode) {
+    const m = mode === 'light' ? 'light' : 'dark';
+    document.documentElement.classList.toggle('theme-dark', m === 'dark');
+    document.documentElement.classList.toggle('theme-light', m === 'light');
+    localStorage.setItem(THEME_KEY, m);
+    document.querySelectorAll('[data-theme-icon]').forEach((el) => {
+      el.innerHTML = m === 'dark'
+        ? '<i class="bi bi-sun-fill" style="color:#FBBF24"></i>'
+        : '<i class="bi bi-moon-stars-fill" style="color:#4F46E5"></i>';
+    });
+    document.querySelectorAll('[data-theme-label]').forEach((el) => {
+      el.textContent = m === 'dark' ? 'Light Glossy' : 'Dark Glossy';
+    });
+  }
+  function updateWitaClocks() {
+    const els = document.querySelectorAll('[data-wita-clock]');
+    if (!els.length) return;
+    const now = new Date();
+    const jam = now.toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Makassar' });
+    const tgl = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Makassar' });
+    els.forEach((el) => {
+      el.textContent = el.dataset.witaClock === 'full' ? `${tgl} • ${jam} WITA` : `${jam} WITA`;
+    });
+  }
+
   const titles = {
-    portal: 'Portal Layanan Digital',
-    master: 'Master Data, CSV Dapodik & Kartu CR80',
+    portal: 'Portal Ekosistem Aplikasi',
+    master: 'Master Data & Kartu CR80',
     presensi_scan: 'Kios Scan E-Presensi Dual-Device',
     presensi_rekap: 'Rekap Presensi & Validasi Izin',
     izin_ortu: 'Portal Izin Publik Orang Tua',
     wa: 'Antrean WhatsApp (wa_outbox)',
     lapor: 'Portal Lapor Guru (Mobile-First)',
-    bk: 'Bimbingan Konseling & Validasi (E-BK)',
+    bk: 'E-BK, Validasi & Prestasi',
     sarpras: 'Sarpras Bengkel & Kantor Sarana',
-    perpus: 'Perpustakaan Sekolah (Double-Scan)',
+    perpus: 'Perpustakaan Digital (Double-Scan)',
     siakad: 'SIAKAD & Kurikulum',
-    spmi: 'Portal SPMI & Siklus PPEPP (BAN-PDM)',
-    asesor: 'Mode Visitasi Asesor (100% Read-Only)',
+    spmi: 'Portal SPMI & Siklus PPEPP',
+    asesor: 'Mode Visitasi Asesor (Read-Only)',
   };
 
   function getAppScope(page) {
@@ -55,7 +86,7 @@
       setTimeout(() => {
         if (el) el.classList.remove('is-active');
       }, 110);
-    }, delayMs ?? 440);
+    }, delayMs ?? 420);
   }
 
   function buildScopedNavItems(db, scope) {
@@ -79,9 +110,8 @@
       }
       return items;
     }
-
     if (scope === 'presensi') {
-      const items = [{ section: 'E-Presensi & WA' }];
+      const items = [{ section: 'Menu E-Presensi' }];
       if (canScan) items.push({ page: 'presensi_scan', sub: '', icon: 'bi-qr-code-scan', label: 'Kios Scan Gerbang' });
       items.push({ page: 'presensi_rekap', sub: 'rekap', icon: 'bi-table', label: 'Rekap Kehadiran' });
       items.push({ page: 'presensi_rekap', sub: 'izin', icon: 'bi-clipboard2-check', label: 'Validasi Izin Ortu', badge: pendIzin, bcls: 'sim-badge-amber' });
@@ -89,108 +119,110 @@
       items.push({ page: 'izin_ortu', sub: '', icon: 'bi-envelope-paper-heart', label: 'Form Izin Publik' });
       return items;
     }
-
     if (scope === 'bk') {
-      const items = [{ section: role === 'bk' ? 'Ruang Privat Guru BK' : 'Bimbingan Konseling' }];
-      if (role === 'bk') {
-        items.push({ page: 'bk', sub: 'konseling', icon: 'bi-lock-fill', label: 'Konseling Privat BK' });
-      }
+      const items = [{ section: role === 'bk' ? 'Ruang Privat Guru BK' : 'Menu E-BK' }];
+      if (role === 'bk') items.push({ page: 'bk', sub: 'konseling', icon: 'bi-lock-fill', label: 'Konseling Privat BK' });
       items.push({ page: 'bk', sub: 'validasi', icon: 'bi-patch-check', label: 'Validasi Laporan', badge: pendLapor, bcls: 'sim-badge-rose' });
-      items.push({ page: 'bk', sub: 'ambang', icon: 'bi-heart-pulse', label: 'Ambang Poin & Surat' });
+      items.push({ page: 'bk', sub: 'ambang', icon: 'bi-shield-exclamation', label: 'Ambang Poin & Surat' });
       items.push({ page: 'bk', sub: 'prestasi', icon: 'bi-trophy', label: 'Galeri Prestasi' });
       return items;
     }
-
     if (scope === 'lapor') {
-      return [
-        { section: 'Portal Lapor Guru' },
-        { page: 'lapor', sub: '', icon: 'bi-flag-fill', label: 'Form & Riwayat Laporan' },
-      ];
+      return [{ section: 'Menu Lapor Guru' }, { page: 'lapor', sub: '', icon: 'bi-flag-fill', label: 'Form & Riwayat Laporan' }];
     }
-
     if (scope === 'perpus') {
-      return [
-        { section: 'Perpustakaan Sekolah' },
-        { page: 'perpus', sub: '', icon: 'bi-book-half', label: 'Sirkulasi & Katalog Buku' },
-      ];
+      return [{ section: 'Menu Perpustakaan' }, { page: 'perpus', sub: '', icon: 'bi-book-half', label: 'Sirkulasi & Katalog Buku' }];
     }
-
     if (scope === 'sarpras') {
-      return [
-        { section: 'Sarpras Bengkel' },
-        { page: 'sarpras', sub: '', icon: 'bi-tools', label: 'Sirkulasi & Aset Bengkel' },
-      ];
+      return [{ section: 'Menu Sarpras Bengkel' }, { page: 'sarpras', sub: '', icon: 'bi-wrench-adjustable', label: 'Sirkulasi & Aset Bengkel' }];
     }
-
     if (scope === 'master') {
       if (role === 'piket') {
-        return [
-          { section: 'Kartu Warga CR80' },
-          { page: 'master', sub: 'kartu', icon: 'bi-credit-card-2-front', label: 'Studio Kartu CR80' },
-        ];
+        return [{ section: 'Kartu Warga CR80' }, { page: 'master', sub: 'kartu', icon: 'bi-credit-card-2-front', label: 'Studio Kartu CR80' }];
       }
       return [
-        { section: 'Master Data & Kartu' },
+        { section: 'Menu Master Data' },
         { page: 'master', sub: 'siswa', icon: 'bi-people', label: 'Data Siswa & CSV' },
         { page: 'master', sub: 'guru', icon: 'bi-person-badge', label: 'Data Guru & Staf' },
         { page: 'master', sub: 'rombel', icon: 'bi-diagram-3', label: 'Master Rombel' },
         { page: 'master', sub: 'kartu', icon: 'bi-credit-card-2-front', label: 'Studio Kartu CR80' },
       ];
     }
-
     if (scope === 'spmi') {
-      const items = [{ section: 'Muara Mutu (SPMI)' }];
-      if (role !== 'asesor') {
-        items.push({ page: 'spmi', sub: '', icon: 'bi-bar-chart-line-fill', label: 'Dashboard SPMI (PPEPP)' });
-      }
+      const items = [{ section: 'Menu Portal SPMI' }];
+      if (role !== 'asesor') items.push({ page: 'spmi', sub: '', icon: 'bi-award-fill', label: 'Dashboard SPMI (PPEPP)' });
       items.push({ page: 'asesor', sub: '', icon: 'bi-eye', label: 'Mode Visitasi Asesor' });
       return items;
     }
-
     return [];
+  }
+
+  function renderNotifications(db) {
+    const pendWa = db.waOutbox.filter((w) => w.status === 'pending').length;
+    const pendIzin = db.izins.filter((i) => i.status === 'pending').length;
+    const pendLapor = db.pelanggarans.filter((p) => p.status === 'pending').length;
+    const pendPrg = db.perangkats.filter((p) => p.status === 'pending').length;
+    const total = pendWa + pendIzin + pendLapor + pendPrg;
+
+    const cntEl = document.getElementById('demoNotifCount');
+    const listEl = document.getElementById('demoNotifList');
+    if (cntEl) cntEl.textContent = total + ' Aktif';
+    if (listEl) {
+      listEl.innerHTML = `
+        <div class="sim-glass-subcard p-2">
+          <div class="fw-bold">E-Presensi &bull; ${pendWa} Antrean WA, ${pendIzin} Izin</div>
+          <div class="text-muted" style="font-size:0.72rem">Pengajuan izin &amp; antrean WA siap diproses.</div>
+        </div>
+        <div class="sim-glass-subcard p-2">
+          <div class="fw-bold">E-BK &bull; ${pendLapor} Laporan Menunggu Validasi</div>
+          <div class="text-muted" style="font-size:0.72rem">Menunggu verifikasi berjenjang beraudit SPMI.</div>
+        </div>
+        <div class="sim-glass-subcard p-2">
+          <div class="fw-bold">SIAKAD &bull; ${pendPrg} Perangkat Ajar Pending</div>
+          <div class="text-muted" style="font-size:0.72rem">Modul Ajar &amp; ATP menunggu review Waka Kurikulum.</div>
+        </div>
+      `;
+    }
   }
 
   function renderScopedChrome(db) {
     const scope = getAppScope(currentPage);
     const isPortal = scope === 'portal';
     const meta = db.rolesMeta[db.role] || db.rolesMeta.admin;
-    const appMeta = SimStore.APP_META[scope] || { name: 'Portal Aplikasi', icon: 'bi-grid-3x3-gap-fill', cls: 'mod-navy' };
+    const appMeta = SimStore.APP_META[scope] || { name: 'Portal Ekosistem', icon: 'bi-grid-3x3-gap-fill', sq: 'sq-siakad' };
 
+    document.body.dataset.app = scope;
     document.body.classList.toggle('sim-portal-mode', isPortal);
+
     const root = document.getElementById('demoRoot');
-    if (root) {
-      root.className = isPortal ? 'sim-portal-wrap' : 'sim-content';
-    }
+    if (root) root.className = isPortal ? 'sim-launchpad-wrap' : 'sim-content';
 
     const portalBrand = document.getElementById('demoTopbarPortalBrand');
     const appControls = document.getElementById('demoTopbarAppControls');
+    const searchWrap = document.getElementById('demoPortalSearchWrap');
     const topbarLogout = document.getElementById('demoTopbarLogout');
+    const roleSub = document.getElementById('demoTopbarRoleSub');
+
     if (portalBrand) portalBrand.classList.toggle('d-none', !isPortal);
     if (appControls) {
       appControls.classList.toggle('d-none', isPortal);
       appControls.classList.toggle('d-flex', !isPortal);
     }
-    if (topbarLogout) topbarLogout.classList.toggle('d-none', !isPortal);
-
-    const subEl = document.getElementById('demoSidebarSub');
-    if (subEl) subEl.textContent = appMeta.name;
-
-    // Scoped Context Box inside Sidebar
-    const ctxEl = document.getElementById('demoSidebarContext');
-    if (ctxEl && !isPortal) {
-      ctxEl.innerHTML = `
-        <div class="sim-app-context-head">
-          <div class="sim-app-context-ico sim-app-icon ${esc(appMeta.cls)}"><i class="bi ${esc(appMeta.icon)}"></i></div>
-          <div class="min-w-0">
-            <div class="sim-app-context-name text-truncate">${esc(appMeta.name)}</div>
-            <div class="sim-app-context-role text-truncate">${esc(meta.label)}</div>
-          </div>
-        </div>
-        <button type="button" onclick="SimDemo.backToPortal()" class="sim-back-portal-btn">
-          <i class="bi bi-grid-3x3-gap-fill"></i><span>Semua Aplikasi</span>
-        </button>
-      `;
+    if (searchWrap) {
+      searchWrap.classList.toggle('d-md-block', isPortal);
+      if (!isPortal) searchWrap.classList.add('d-none');
     }
+    if (topbarLogout) topbarLogout.classList.toggle('d-none', !isPortal);
+    if (roleSub) roleSub.textContent = meta.label;
+
+    // Sidebar Active App Header
+    const sqEl = document.getElementById('demoSidebarAppSq');
+    const titleEl = document.getElementById('demoSidebarAppTitle');
+    if (sqEl && !isPortal) {
+      sqEl.className = `sim-squircle sim-sidebar-app-sq ${appMeta.sq || 'sq-siakad'}`;
+      sqEl.innerHTML = `<i class="bi ${esc(appMeta.icon)}"></i>`;
+    }
+    if (titleEl && !isPortal) titleEl.textContent = appMeta.name;
 
     // Scoped Sidebar Nav Items
     const navEl = document.getElementById('demoSidebarNav');
@@ -209,17 +241,20 @@
       }).join('');
     }
 
-    // Quick 9-dot App Switcher Grid (ONLY authorized apps for current role)
-    const swGrid = document.getElementById('demoSwitcherGrid');
-    if (swGrid) {
-      const apps = SimStore.getAuthorizedApps(db.role);
-      swGrid.innerHTML = apps.map((a) => `
-        <a href="javascript:void(0)" onclick="SimDemo.openApp('${a.key}')" class="sim-switcher-item">
-          <span class="sim-sw-ico sim-app-icon ${esc(a.cls)}"><i class="bi ${esc(a.icon)}"></i></span>
-          <span>${esc(a.short)}</span>
+    // 4-Column Quick App Switcher inside Sidebar (ONLY authorized apps)
+    const quickWrap = document.getElementById('demoSidebarQuickWrap');
+    const quickGrid = document.getElementById('demoSidebarQuickApps');
+    const apps = SimStore.getAuthorizedApps(db.role);
+    if (quickWrap) quickWrap.classList.toggle('d-none', apps.length <= 1);
+    if (quickGrid) {
+      quickGrid.innerHTML = apps.map((a) => `
+        <a href="javascript:void(0)" onclick="SimDemo.openApp('${a.key}')" title="${esc(a.short)}" class="sim-squircle sim-quick-sq ${esc(a.sq)}">
+          <i class="bi ${esc(a.icon)}"></i>
         </a>
       `).join('');
     }
+
+    renderNotifications(db);
   }
 
   function render() {
@@ -249,7 +284,7 @@
       case 'siakad': html = SimModulesB.renderSiakad(db, currentSub); break;
       case 'spmi': html = SimModulesB.renderSpmi(db, false); break;
       case 'asesor': html = SimModulesB.renderSpmi(db, true); break;
-      default: html = SimModulesA.renderDashboard(db);
+      default: html = SimModulesA.renderDashboard(db, { cat: currentCat, search: currentSearch });
     }
     root.innerHTML = html;
 
@@ -262,16 +297,26 @@
     if (chartEl && window.Chart) {
       if (spmiChartInstance) spmiChartInstance.destroy();
       const m = SimStore.computeSpmi();
+      const isDark = getTheme() === 'dark';
+      const tickColor = isDark ? '#94A3B8' : '#475569';
+      const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
       spmiChartInstance = new Chart(chartEl, {
         type: 'bar',
         data: {
           labels: ['Disiplin', 'Kasus BK', 'Jurnal/Prgkt', 'Utilisasi'],
           datasets: [
-            { label: 'Realisasi (%)', data: [m.disiplin, m.bkPct, m.k1, m.util], backgroundColor: ['#0f766e', '#1e3a5f', '#d97706', '#64748b'], borderRadius: 6 },
-            { label: 'Target (%)', data: [90, 95, 85, 50], backgroundColor: 'rgba(148,163,184,0.28)', borderRadius: 6 },
+            { label: 'Realisasi (%)', data: [m.disiplin, m.bkPct, m.k1, m.util], backgroundColor: ['#10B981', '#F43F5E', '#3B82F6', '#06B6D4'], borderRadius: 8 },
+            { label: 'Target (%)', data: [90, 95, 85, 50], backgroundColor: 'rgba(148,163,184,0.28)', borderRadius: 8 },
           ],
         },
-        options: { responsive: true, plugins: { legend: { position: 'bottom' } }, scales: { y: { beginAtZero: true, max: 100 } } },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'bottom', labels: { color: tickColor } } },
+          scales: {
+            x: { ticks: { color: tickColor }, grid: { color: gridColor } },
+            y: { beginAtZero: true, max: 100, ticks: { color: tickColor }, grid: { color: gridColor } },
+          },
+        },
       });
     }
   }
@@ -287,6 +332,32 @@
   }
 
   const SimDemo = {
+    toggleTheme() {
+      applyTheme(getTheme() === 'dark' ? 'light' : 'dark');
+      if (currentPage === 'spmi' || currentPage === 'asesor') render();
+    },
+    toggleLoginPass(btn) {
+      const inp = document.getElementById('loginPass');
+      if (!inp) return;
+      inp.type = inp.type === 'password' ? 'text' : 'password';
+      btn.innerHTML = inp.type === 'password' ? '<i class="bi bi-eye"></i>' : '<i class="bi bi-eye-slash"></i>';
+    },
+    setCategory(cat) {
+      currentCat = cat || 'all';
+      render();
+    },
+    setSearch(val) {
+      currentSearch = String(val || '');
+      if (currentPage === 'portal') render();
+    },
+    resetFilters() {
+      currentCat = 'all';
+      currentSearch = '';
+      const inp = document.getElementById('searchIconInput');
+      if (inp) inp.value = '';
+      render();
+      Swal.fire({ toast: true, icon: 'info', title: 'Filter Launchpad direset.' });
+    },
     handleLoginSubmit(event) {
       event.preventDefault();
       const rawUser = String(document.getElementById('loginUser')?.value || '').trim().toLowerCase();
@@ -310,16 +381,18 @@
         showAuthenticatedShell();
         currentPage = targetRole === 'asesor' ? 'asesor' : 'portal';
         currentSub = '';
+        currentCat = 'all';
+        currentSearch = '';
         render();
         window.scrollTo({ top: 0 });
-      }, 500);
+      }, 480);
     },
     logout() {
       sessionStorage.removeItem('sim_demo_logged_in');
       showLoader('Menutup sesi SSO SMKN 1 Masbagik...', () => {
         showLoginScreen();
         window.scrollTo({ top: 0 });
-      }, 400);
+      }, 380);
     },
     openPublicIzin() {
       sessionStorage.setItem('sim_demo_logged_in', '1');
@@ -329,7 +402,7 @@
         currentSub = '';
         render();
         window.scrollTo({ top: 0 });
-      }, 400);
+      }, 380);
     },
     openApp(appKey) {
       const db = SimStore.get();
@@ -355,16 +428,16 @@
         currentSub = targetSub;
         render();
         window.scrollTo({ top: 0 });
-      }, 420);
+      }, 400);
     },
     backToPortal() {
       document.body.classList.remove('sim-drawer-open');
-      showLoader('Kembali ke Portal Aplikasi...', () => {
+      showLoader('Kembali ke Portal Icon...', () => {
         currentPage = 'portal';
         currentSub = '';
         render();
         window.scrollTo({ top: 0 });
-      }, 360);
+      }, 340);
     },
     go(page, sub) {
       currentPage = page;
@@ -382,9 +455,11 @@
       showLoader(`Memuat Portal ${meta.label}...`, () => {
         currentPage = targetRole === 'asesor' ? 'asesor' : 'portal';
         currentSub = '';
+        currentCat = 'all';
+        currentSearch = '';
         render();
         Swal.fire({ toast: true, icon: 'info', title: 'Peran aktif: ' + meta.label });
-      }, 430);
+      }, 420);
     },
     resetDemo() {
       Swal.fire({ icon: 'warning', title: 'Reset Data Demo?', text: 'Seluruh perubahan di browser ini akan dikembalikan ke data awal SMKN 1 Masbagik.', showCancelButton: true, confirmButtonText: 'Ya, Reset' }).then((r) => {
@@ -392,6 +467,8 @@
           SimStore.reset();
           currentPage = 'portal';
           currentSub = '';
+          currentCat = 'all';
+          currentSearch = '';
           render();
           Swal.fire({ toast: true, icon: 'success', title: 'Data demo dikembalikan ke kondisi awal.' });
         }
@@ -1040,6 +1117,10 @@
   global.SimDemo = SimDemo;
 
   document.addEventListener('DOMContentLoaded', function () {
+    applyTheme(getTheme());
+    updateWitaClocks();
+    setInterval(updateWitaClocks, 1000);
+
     const toggleBtn = document.getElementById('simSidebarToggle');
     const backdrop = document.getElementById('simBackdrop');
     if (toggleBtn) {
@@ -1054,10 +1135,10 @@
     if (isLoggedIn) {
       showAuthenticatedShell();
       render();
-      showLoader('Menyiapkan Portal Layanan Digital...', null, 380);
+      showLoader('Menyiapkan Portal Ekosistem Glossy...', null, 380);
     } else {
       showLoginScreen();
-      showLoader('Menyiapkan Portal SSO SMKN 1 Masbagik...', null, 460);
+      showLoader('Menyiapkan Portal SSO SMKN 1 Masbagik...', null, 440);
     }
   });
 })(window);

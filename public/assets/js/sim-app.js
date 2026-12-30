@@ -1,8 +1,42 @@
 /* ==========================================================================
-   SIM SMKN 1 Masbagik — Global UI Interactions & School-Logo Preloader
+   SIM SMKN 1 Masbagik — Global Glossy Theme, WITA Clock, Launchpad & Preloader
    ========================================================================== */
 (function (global) {
   'use strict';
+
+  const THEME_KEY = 'sim_glossy_theme';
+
+  const SimTheme = {
+    get() {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === 'light' ? 'light' : 'dark';
+    },
+    apply(mode) {
+      const m = mode === 'light' ? 'light' : 'dark';
+      document.documentElement.classList.toggle('theme-dark', m === 'dark');
+      document.documentElement.classList.toggle('theme-light', m === 'light');
+      localStorage.setItem(THEME_KEY, m);
+      this.syncUI();
+    },
+    toggle() {
+      this.apply(this.get() === 'dark' ? 'light' : 'dark');
+    },
+    syncUI() {
+      const isDark = this.get() === 'dark';
+      document.querySelectorAll('[data-theme-icon]').forEach(function (el) {
+        el.innerHTML = isDark
+          ? '<i class="bi bi-sun-fill" style="color:#FBBF24"></i>'
+          : '<i class="bi bi-moon-stars-fill" style="color:#4F46E5"></i>';
+      });
+      document.querySelectorAll('[data-theme-label]').forEach(function (el) {
+        el.textContent = isDark ? 'Light Glossy' : 'Dark Glossy';
+      });
+    },
+  };
+  global.SimTheme = SimTheme;
+
+  // Apply saved theme immediately before paint
+  SimTheme.apply(SimTheme.get());
 
   const SimLoader = {
     show(message) {
@@ -20,13 +54,28 @@
   };
   global.SimLoader = SimLoader;
 
+  function updateWitaClocks() {
+    const els = document.querySelectorAll('[data-wita-clock]');
+    if (!els.length) return;
+    const now = new Date();
+    const jam = now.toLocaleTimeString('id-ID', { hour12: false, timeZone: 'Asia/Makassar' });
+    const tgl = now.toLocaleDateString('id-ID', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Asia/Makassar' });
+    els.forEach(function (el) {
+      el.textContent = el.dataset.witaClock === 'full' ? `${tgl} • ${jam} WITA` : `${jam} WITA`;
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    SimTheme.syncUI();
+    updateWitaClocks();
+    setInterval(updateWitaClocks, 1000);
+
     // Graceful hide of initial branded school-logo preloader
     const loader = document.getElementById('simLogoLoader');
     if (loader && loader.classList.contains('is-active')) {
       setTimeout(function () {
         SimLoader.hide();
-      }, 340);
+      }, 360);
     }
 
     // Trigger branded logo loading when navigating between Portal & Apps
@@ -42,17 +91,54 @@
       }, 360);
     });
 
-    // Show branded logo loading on forms tagged with data-load-form (e.g. Login SSO / Switch TA)
+    // Show branded logo loading on forms tagged with data-load-form
     document.querySelectorAll('form[data-load-form]').forEach(function (f) {
       f.addEventListener('submit', function () {
         SimLoader.show(f.getAttribute('data-load-form') || 'Memproses...');
       });
     });
 
-    // Safety hide on bfcache restore (Back button)
+    // Safety hide on bfcache restore
     window.addEventListener('pageshow', function (ev) {
       if (ev.persisted) SimLoader.hide();
     });
+
+    // Launchpad category filter & live search (CI4 Portal)
+    const searchInp = document.getElementById('searchIconInput');
+    const catButtons = document.querySelectorAll('[data-cat-pill]');
+    let activeCat = 'all';
+
+    function filterLaunchpad() {
+      const q = (searchInp ? searchInp.value : '').toLowerCase().trim();
+      const tiles = document.querySelectorAll('.sim-app-tile[data-cat]');
+      let visible = 0;
+      tiles.forEach(function (tile) {
+        const cat = tile.dataset.cat || 'all';
+        const txt = (tile.textContent || '').toLowerCase();
+        const show = (activeCat === 'all' || cat === activeCat) && (!q || txt.includes(q));
+        tile.style.display = show ? '' : 'none';
+        if (show) visible++;
+      });
+      const empty = document.getElementById('portalEmptyState');
+      if (empty) empty.classList.toggle('d-none', visible > 0);
+    }
+
+    if (searchInp) {
+      searchInp.addEventListener('input', filterLaunchpad);
+    }
+    catButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        activeCat = btn.dataset.catPill || 'all';
+        catButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+        filterLaunchpad();
+      });
+    });
+    global.simResetPortalFilter = function () {
+      activeCat = 'all';
+      if (searchInp) searchInp.value = '';
+      catButtons.forEach(function (b) { b.classList.toggle('active', (b.dataset.catPill || '') === 'all'); });
+      filterLaunchpad();
+    };
 
     // Sidebar toggle (desktop collapse / mobile drawer)
     const toggleBtn = document.getElementById('simSidebarToggle');

@@ -12,7 +12,7 @@ class PresensiFlowTest extends SimTestCase
     public function testScanInLateDebounceAndOut(): void
     {
         $svc  = new PresensiService($this->db);
-        $date = '2026-12-30';
+        $date = date('Y-m-d', strtotime('+1 day'));
 
         // 1. First scan before jam_masuk_batas (07:15) => Hadir + WA enqueued
         $r1 = $svc->recordScan('2026001', 'usb_scanner', 2, $date . ' 07:05:00');
@@ -54,10 +54,11 @@ class PresensiFlowTest extends SimTestCase
 
     public function testWaliKelasIdorBlockedOnOtherRombelIzin(): void
     {
-        $svc = new PresensiService($this->db);
+        $svc  = new PresensiService($this->db);
+        $date = date('Y-m-d', strtotime('+1 day'));
 
         // Create pending izin for student 5 (XI RPL 1, rombel 2)
-        $izinId = $svc->submitParentIzin(5, 'Izin', '2026-12-30', '2026-12-30', 'Acara keluarga', null, 'H. Munir', '081907200005');
+        $izinId = $svc->submitParentIzin(5, 'Izin', $date, $date, 'Acara keluarga', null, 'H. Munir', '081907200005');
 
         // User 3 = Satriawan (Wali Kelas XI TKJ 1 / rombel 1 ONLY)
         $res = $svc->approveIzin($izinId, 3, 'disetujui', 'Coba setujui kelas lain');
@@ -68,35 +69,41 @@ class PresensiFlowTest extends SimTestCase
     public function testMultiDayIzinSkipsHolidayAndPreservesExistingGateScan(): void
     {
         $svc = new PresensiService($this->db);
+        $d1  = date('Y-m-d', strtotime('+1 day'));
+        $d2  = date('Y-m-d', strtotime('+2 days'));
+        $d3  = date('Y-m-d', strtotime('+3 days'));
+        // Ensure d3 is not Sunday (day 7)
+        if ((int) date('N', strtotime($d3)) === 7) {
+            $d3 = date('Y-m-d', strtotime('+4 days'));
+        }
 
-        // Holiday on 2026-12-31
+        // Holiday on $d2
         $this->db->table('hari_libur')->insert([
-            'id_tahun_ajaran' => 1, 'tanggal_mulai' => '2026-12-31', 'tanggal_selesai' => '2026-12-31',
+            'id_tahun_ajaran' => 1, 'tanggal_mulai' => $d2, 'tanggal_selesai' => $d2,
             'keterangan' => 'Libur Akhir Tahun', 'tipe' => 'libur_nasional',
         ]);
-        // Existing gate scan on 2026-12-30 for student 1
-        $svc->recordScan('2026001', 'usb_scanner', 2, '2026-12-30 07:03:00');
+        // Existing gate scan on $d1 for student 1
+        $svc->recordScan('2026001', 'usb_scanner', 2, $d1 . ' 07:03:00');
 
-        // Submit 3-day leave: Dec 30 (scanned), Dec 31 (holiday), Jan 1 (Friday effective) -> wait Jan 1 2027 is Friday
-        $izinId = $svc->submitParentIzin(1, 'Sakit', '2026-12-30', '2027-01-01', 'Sakit demam', null, 'H. Lalu Rahmat', '081907200001');
+        $izinId = $svc->submitParentIzin(1, 'Sakit', $d1, $d3, 'Sakit demam', null, 'H. Lalu Rahmat', '081907200001');
 
         // Approve by user 3 (Wali Kelas XI TKJ 1)
         $res = $svc->approveIzin($izinId, 3, 'disetujui', 'Surat dokter valid');
         $this->assertTrue($res['ok'], 'Wali Kelas approves own student izin');
 
-        $dec30 = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', '2026-12-30')->get()->getRowArray();
-        $dec31 = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', '2026-12-31')->get()->getRowArray();
-        $jan01 = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', '2027-01-01')->get()->getRowArray();
+        $row1 = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', $d1)->get()->getRowArray();
+        $row2 = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', $d2)->get()->getRowArray();
+        $row3 = $this->db->table('presensi_harian')->where('id_siswa', 1)->where('tanggal', $d3)->get()->getRowArray();
 
-        $this->assertSame('Hadir', $dec30['status'], 'Existing gate scan on Dec 30 NOT overwritten');
-        $this->assertTrue($dec31 === null, 'Holiday Dec 31 skipped');
-        $this->assertTrue($jan01 !== null && $jan01['status'] === 'Sakit', 'Effective empty day Jan 1 filled as Sakit');
+        $this->assertSame('Hadir', $row1['status'], 'Existing gate scan on Day 1 NOT overwritten');
+        $this->assertTrue($row2 === null, 'Holiday Day 2 skipped');
+        $this->assertTrue($row3 !== null && $row3['status'] === 'Sakit', 'Effective empty day filled as Sakit');
     }
 
     public function testCloseDailyAlfaMarksUnscannedNonPklStudentsAndQueuesWa(): void
     {
         $svc  = new PresensiService($this->db);
-        $date = '2026-12-30';
+        $date = date('Y-m-d', strtotime('+1 day'));
 
         // Mark student 1 present & rombel 3 (students 9 & 10, XI TKR 1) on date-bounded PKL
         $svc->recordScan('2026001', 'usb_scanner', 2, $date . ' 07:00:00');

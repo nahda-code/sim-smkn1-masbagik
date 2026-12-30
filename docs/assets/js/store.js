@@ -135,14 +135,14 @@
   }
 
   const APP_META = {
-    siakad:   { key: 'siakad',   name: 'SIAKAD & Kurikulum',       short: 'SIAKAD',       icon: 'bi-mortarboard-fill',    cls: 'mod-navy',    load: 'Membuka SIAKAD & Kurikulum...' },
-    presensi: { key: 'presensi', name: 'E-Presensi & WA',          short: 'E-Presensi',   icon: 'bi-qr-code-scan',        cls: 'mod-emerald', load: 'Membuka E-Presensi & WA...' },
-    bk:       { key: 'bk',       name: 'Bimbingan Konseling',      short: 'E-BK',         icon: 'bi-heart-pulse-fill',    cls: 'mod-amber',   load: 'Membuka Bimbingan Konseling...' },
-    lapor:    { key: 'lapor',    name: 'Portal Lapor Guru',        short: 'Lapor Guru',   icon: 'bi-flag-fill',           cls: 'mod-rose',    load: 'Membuka Portal Lapor Guru...' },
-    perpus:   { key: 'perpus',   name: 'Perpustakaan Sekolah',     short: 'Perpustakaan', icon: 'bi-book-half',           cls: 'mod-teal',    load: 'Membuka Perpustakaan Sekolah...' },
-    sarpras:  { key: 'sarpras',  name: 'Sarpras Bengkel & Alat',   short: 'Sarpras',      icon: 'bi-tools',               cls: 'mod-slate',   load: 'Membuka Sarpras Bengkel...' },
-    master:   { key: 'master',   name: 'Master Data & Kartu CR80', short: 'Master Data',  icon: 'bi-database-fill',       cls: 'mod-indigo',  load: 'Membuka Master Data & Kartu...' },
-    spmi:     { key: 'spmi',     name: 'Portal SPMI (PPEPP)',      short: 'Portal SPMI',  icon: 'bi-bar-chart-line-fill', cls: 'mod-gold',    load: 'Membuka Portal SPMI...' },
+    master:   { key: 'master',   name: 'Master Data & Kartu',      short: 'Master Data',  sub: 'Siswa, Guru & CR80',    cat: 'pondasi',   icon: 'bi-database-fill',      sq: 'sq-master',   load: 'Membuka Master Data & Kartu...' },
+    presensi: { key: 'presensi', name: 'E-Presensi & WA',          short: 'E-Presensi',   sub: 'Scan Gerbang & WA',     cat: 'kesiswaan', icon: 'bi-qr-code-scan',       sq: 'sq-presensi', load: 'Membuka E-Presensi & WA...' },
+    lapor:    { key: 'lapor',    name: 'Portal Lapor Guru',        short: 'Portal Lapor', sub: 'Lapor Cepat Mobile',    cat: 'kesiswaan', icon: 'bi-flag-fill',          sq: 'sq-lapor',    load: 'Membuka Portal Lapor Guru...' },
+    bk:       { key: 'bk',       name: 'E-BK & Prestasi',          short: 'E-BK & Poin',  sub: 'Ambang, PDF & Privat',  cat: 'kesiswaan', icon: 'bi-shield-exclamation', sq: 'sq-bk',       load: 'Membuka Bimbingan Konseling...' },
+    sarpras:  { key: 'sarpras',  name: 'Sarpras Bengkel',          short: 'Sarpras',      sub: 'Double-Scan Bengkel',   cat: 'sarpras',   icon: 'bi-wrench-adjustable',  sq: 'sq-sarpras',  load: 'Membuka Sarpras Bengkel...' },
+    perpus:   { key: 'perpus',   name: 'Perpustakaan Digital',     short: 'Perpustakaan', sub: 'Katalog & Sirkulasi',   cat: 'sarpras',   icon: 'bi-book-half',          sq: 'sq-perpus',   load: 'Membuka Perpustakaan Digital...' },
+    siakad:   { key: 'siakad',   name: 'SIAKAD & Kurikulum',       short: 'SIAKAD',       sub: 'Waka & Jurnal Guru',    cat: 'akademik',  icon: 'bi-mortarboard-fill',   sq: 'sq-siakad',   load: 'Membuka SIAKAD & Kurikulum...' },
+    spmi:     { key: 'spmi',     name: 'Portal SPMI (PPEPP)',      short: 'Portal SPMI',  sub: 'Muara BAN-PDM PPEPP',   cat: 'mutu',      icon: 'bi-award-fill',         sq: 'sq-spmi',     load: 'Membuka Portal SPMI...' },
   };
 
   const ROLE_APPS = {

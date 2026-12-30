@@ -14,12 +14,13 @@
     return 'sim-badge-indigo';
   };
 
-  function renderDashboard(db) {
+  function renderDashboard(db, uiState) {
     const role = db.role || 'admin';
     const meta = db.rolesMeta[role] || db.rolesMeta.admin;
     const appsAuth = SimStore.getAuthorizedApps(role);
+    const activeCat = (uiState && uiState.cat) || 'all';
+    const query = ((uiState && uiState.search) || '').toLowerCase().trim();
 
-    const hadir = db.presensi.filter((p) => p.status === 'Hadir' || p.status === 'Terlambat').length;
     const pendLapor = db.pelanggarans.filter((p) => p.status === 'pending').length;
     const pendIzin = db.izins.filter((i) => i.status === 'pending').length;
     const pendWa = db.waOutbox.filter((w) => w.status === 'pending').length;
@@ -27,192 +28,112 @@
     const pinjamAktif = db.sirkulasis.filter((s) => s.status === 'dipinjam').length;
     const rtlPending = db.spmiRtls.filter((r) => !r.disahkan).length;
 
-    const myGuruName = meta.guruName || meta.name;
-    const myJadwals = db.jadwals.filter((j) => j.guru === myGuruName);
     const isWakaOrExec = ['admin', 'waka_kurikulum', 'kepsek'].includes(role);
-    const isGuruRole = ['guru', 'wali_kelas', 'guru_wali'].includes(role);
-
     const hr = new Date().getHours();
-    const greeting = hr < 11 ? 'Selamat Pagi' : (hr < 15 ? 'Selamat Siang' : (hr < 19 ? 'Selamat Sore' : 'Selamat Malam'));
+    const greeting = hr < 11 ? 'Selamat Pagi' : (hr < 15 ? 'Selamat Siang' : (hr < 18 ? 'Selamat Sore' : 'Selamat Malam'));
 
-    const tileMeta = {
-      siakad: {
-        badge: isWakaOrExec && pendPerangkat > 0 ? `${pendPerangkat} perlu validasi` : (isGuruRole ? `${myJadwals.length} jadwal saya` : ''),
-        bcls: isWakaOrExec ? 'sim-badge-amber' : 'sim-badge-emerald',
-        desc: isWakaOrExec
-          ? 'Dashboard Waka Kurikulum: monitoring KBM real-time, penugasan inval, jadwal anti-bentrok, kalender PKL, validasi perangkat & supervisi.'
-          : 'Dashboard Mengajar Guru: jadwal mengajar pribadi hari ini, isi jurnal KBM terhubung gerbang, dan unggah perangkat ajar.',
-        foot: isWakaOrExec ? 'Buka Dashboard Waka' : 'Buka Dashboard Guru',
-      },
-      presensi: {
-        badge: pendIzin > 0 ? `${pendIzin} izin pending` : '',
-        bcls: 'sim-badge-amber',
-        desc: ['admin', 'piket'].includes(role)
-          ? 'Kios scan kartu warga (<100 ms), tutup Alfa harian, antrean WA orang tua, dan rekap kehadiran seluruh kelas.'
-          : 'Rekap kehadiran siswa sesuai lingkup kelas/dampingan Anda, koreksi beraudit, dan validasi izin orang tua.',
-        foot: ['admin', 'piket'].includes(role) ? 'Buka Kios & Rekap' : 'Buka Rekap Kehadiran',
-      },
-      bk: {
-        badge: pendLapor > 0 ? `${pendLapor} laporan baru` : '',
-        bcls: 'sim-badge-rose',
-        desc: role === 'bk'
-          ? 'Ruang konseling psikologis privat khusus Guru BK, validasi berjenjang, ambang poin 25/50/75+, Surat PDF & galeri prestasi.'
-          : 'Validasi laporan pelanggaran beraudit SPMI, pantauan ambang poin pembinaan, Surat Panggilan PDF & galeri prestasi.',
-        foot: role === 'bk' ? 'Buka Ruang Privat BK' : 'Buka Dashboard E-BK',
-      },
-      lapor: {
-        badge: '',
-        bcls: '',
-        desc: 'Formulir pelaporan cepat ramah HP bagi guru. Kategori berat otomatis mengirim antrean WA ke Wali Kelas, Guru Wali & BK.',
-        foot: 'Buka Formulir Lapor',
-      },
-      perpus: {
-        badge: '',
-        bcls: '',
-        desc: 'Sirkulasi peminjaman & pengembalian buku metode double-scan Kartu Warga + barcode buku, katalog & stiker barcode.',
-        foot: 'Buka Perpustakaan',
-      },
-      sarpras: {
-        badge: pinjamAktif > 0 ? `${pinjamAktif} dipinjam` : '',
-        bcls: 'sim-badge-indigo',
-        desc: 'Sirkulasi alat praktik bengkel (TKJ/RPL/TKR/Kuliner), cek kondisi pengembalian, log pemeliharaan & stiker barcode.',
-        foot: 'Buka Sarpras Bengkel',
-      },
-      master: {
-        badge: '',
-        bcls: '',
-        desc: role === 'piket'
-          ? 'Studio cetak Kartu Warga CR80 (85,6 × 53,98 mm) Siswa, Guru & Staf lengkap dengan Barcode Code-128 dan QR ISO.'
-          : 'Data Siswa (Guru Wali), Guru/Staf, Rombel (Wali Kelas), Import CSV Dapodik & Studio Cetak Kartu Warga CR80.',
-        foot: role === 'piket' ? 'Buka Studio Kartu' : 'Kelola Master Data',
-      },
-      spmi: {
-        badge: role === 'asesor' ? 'Read-Only' : (rtlPending > 0 ? `${rtlPending} RTL tunggu` : ''),
-        bcls: role === 'asesor' ? 'sim-badge-slate' : 'sim-badge-indigo',
-        desc: role === 'asesor'
-          ? 'Mode Visitasi Asesor BAN-PDM (100% Read-Only): uji petik angka live query SPMI dan bukti transaksi seluruh modul.'
-          : 'Muara mutu sekolah berbasis Auto-Link live query BAN-PDM, dokumen KSP/SK/SOP, Audit Mutu Internal & pengesahan RTL.',
-        foot: role === 'asesor' ? 'Masuk Mode Asesor' : 'Buka Portal SPMI',
-      },
+    const badges = {
+      presensi: pendIzin + pendWa,
+      bk: pendLapor,
+      siakad: isWakaOrExec ? pendPerangkat : 0,
+      sarpras: pinjamAktif,
+      spmi: rtlPending,
     };
 
-    const miniStats = role === 'waka_kurikulum' ? `
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Jadwal KBM</div><div class="sim-mini-stat-val">${db.jadwals.length} Kelas</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Jurnal Terisi</div><div class="sim-mini-stat-val text-success">${db.jurnals.length}</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Perangkat Pending</div><div class="sim-mini-stat-val text-warning">${pendPerangkat}</div></div>
-    ` : isGuruRole ? `
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Jadwal Saya</div><div class="sim-mini-stat-val">${myJadwals.length} Sesi</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Jurnal Tercatat</div><div class="sim-mini-stat-val text-success">${db.jurnals.filter((j) => j.guru === myGuruName).length}</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Izin Menunggu</div><div class="sim-mini-stat-val text-warning">${pendIzin}</div></div>
-    ` : role === 'bk' || role === 'kesiswaan' ? `
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Laporan Pending</div><div class="sim-mini-stat-val text-danger">${pendLapor}</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Sesi Konseling</div><div class="sim-mini-stat-val">${db.konselings.length}</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Piagam Prestasi</div><div class="sim-mini-stat-val text-success">${db.prestasis.length}</div></div>
-    ` : `
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Hadir Hari Ini</div><div class="sim-mini-stat-val text-success">${hadir} / ${db.siswas.length}</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">Antrean Validasi</div><div class="sim-mini-stat-val text-warning">${pendLapor + pendIzin}</div></div>
-      <div class="sim-mini-stat"><div class="sim-mini-stat-label">WA Outbox</div><div class="sim-mini-stat-val">${pendWa} antre</div></div>
-    `;
+    const roleSubs = {
+      siakad: isWakaOrExec ? 'Dashboard Waka & KBM' : 'Dashboard Guru & Jurnal',
+      presensi: ['admin', 'piket'].includes(role) ? 'Scan Gerbang & WA' : 'Rekap & Validasi Izin',
+      bk: role === 'bk' ? 'Ruang Privat & Surat' : 'Validasi & Prestasi',
+      master: role === 'piket' ? 'Studio Kartu CR80' : 'Siswa, Guru & CR80',
+      spmi: role === 'asesor' ? 'Mode Asesor Read-Only' : 'Muara BAN-PDM PPEPP',
+    };
 
-    const canSeePresensiFeed = appsAuth.some((a) => a.key === 'presensi');
+    const categories = [
+      ['all', 'Semua'],
+      ['pondasi', 'Pondasi'],
+      ['kesiswaan', 'Kesiswaan & BK'],
+      ['akademik', 'Akademik'],
+      ['sarpras', 'Sarpras'],
+      ['mutu', 'Mutu SPMI'],
+    ];
+
+    const filteredApps = appsAuth.filter((a) => {
+      const okCat = activeCat === 'all' || a.cat === activeCat;
+      const subTxt = (roleSubs[a.key] || a.sub || '').toLowerCase();
+      const okQ = !query || a.name.toLowerCase().includes(query) || a.short.toLowerCase().includes(query) || subTxt.includes(query);
+      return okCat && okQ;
+    });
+
+    const dockApps = appsAuth.slice(0, 4);
 
     return `
-      <section class="sim-portal-hero">
-        <div class="sim-portal-hero-left">
-          <img src="assets/img/logo-smkn1-masbagik.png" alt="Logo SMKN 1 Masbagik" class="sim-portal-emblem">
-          <div class="min-w-0">
-            <h1 class="sim-portal-greeting">${greeting}, ${esc(meta.name)}</h1>
-            <div class="sim-portal-meta">
-              <span class="sim-badge ${esc(meta.badge)}">${esc(meta.label)}</span>
-              <span>•</span>
-              <span>TA ${esc(db.taActive)}</span>
-              <span>•</span>
-              <span>${appsAuth.length} aplikasi aktif untuk peran Anda</span>
-            </div>
-          </div>
+      <section class="sim-launchpad-hero">
+        <div class="sim-ta-pulse-pill glass-panel">
+          <span class="sim-pulse-dot"></span>
+          <span>Tahun Ajaran Aktif ${esc(db.taActive)}</span>
         </div>
-        <div class="sim-portal-stats-strip">${miniStats}</div>
+        <h1 class="sim-launchpad-greeting">${greeting}, ${esc(meta.name)} — ${esc(meta.label)}</h1>
+        <p class="sim-launchpad-sub">
+          ${role === 'asesor'
+            ? 'Mode Read-Only Asesor aktif: tinjau seluruh bukti kinerja lintas modul tanpa risiko perubahan.'
+            : `Sentuh ikon aplikasi di bawah untuk membuka dashboard glossy khusus peran Anda (${appsAuth.length} aplikasi aktif).`}
+        </p>
+
+        <div class="sim-cat-pills">
+          ${categories.map(([cid, clbl]) => `
+            <button type="button" onclick="SimDemo.setCategory('${cid}')" class="glass-pill ${activeCat === cid ? 'active' : ''}">${clbl}</button>
+          `).join('')}
+        </div>
       </section>
 
-      <div class="sim-launcher-heading">
-        <div>
-          <h2>Daftar Aplikasi Layanan Sekolah</h2>
-          <div class="text-muted small">Klik salah satu ikon aplikasi untuk membuka dashboard &amp; menu khusus modul tersebut.</div>
-        </div>
-        <div class="sim-btn-cluster">
-          <button type="button" class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.openPublicIzin()">
-            <i class="bi bi-envelope-paper-heart"></i> Portal Izin Ortu
-          </button>
-          <button type="button" class="btn-sim btn-sim-outline btn-sim-sm" onclick="SimDemo.resetDemo()">
-            <i class="bi bi-arrow-counterclockwise"></i> Reset Data
-          </button>
-        </div>
-      </div>
-
-      <div class="sim-launcher-grid">
-        ${appsAuth.map((app, idx) => {
-          const t = tileMeta[app.key] || { badge: '', bcls: '', desc: '', foot: 'Buka Aplikasi' };
-          return `
-            <a href="javascript:void(0)" onclick="SimDemo.openApp('${app.key}')" class="sim-app-tile" style="animation-delay:${idx * 45}ms">
-              <div>
-                <div class="sim-app-tile-top">
-                  <div class="sim-app-icon ${esc(app.cls)}"><i class="bi ${esc(app.icon)}"></i></div>
-                  ${t.badge ? `<span class="sim-badge ${esc(t.bcls)}">${esc(t.badge)}</span>` : ''}
-                </div>
-                <div class="sim-app-title">${esc(app.name)}</div>
-                <div class="sim-app-desc">${esc(t.desc)}</div>
-              </div>
-              <div class="sim-app-foot">
-                <span>${esc(t.foot)}</span>
-                <i class="bi bi-arrow-right"></i>
-              </div>
-            </a>
-          `;
-        }).join('')}
-      </div>
-
-      ${canSeePresensiFeed ? `
-        <div class="row g-3">
-          <div class="col-lg-7">
-            <div class="sim-card h-100">
-              <div class="sim-card-header">
-                <h3 class="sim-card-title"><i class="bi bi-clock-history text-primary"></i> Ringkasan Presensi Gerbang Terbaru</h3>
-                <button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.openApp('presensi')">Buka E-Presensi →</button>
-              </div>
-              <div class="sim-table-wrap">
-                <table class="sim-table">
-                  <thead><tr><th>Siswa</th><th>Kelas</th><th>Masuk</th><th>Status</th></tr></thead>
-                  <tbody>
-                    ${db.presensi.slice(0, 5).map((p) => {
-                      const s = db.siswas.find((x) => x.id === p.id_siswa) || {};
-                      return `<tr><td><div class="fw-semibold">${esc(s.nama)}</div><div class="font-mono-code text-muted">${esc(s.nis)}</div></td><td>${esc(s.rombel)}</td><td class="font-mono-code">${esc(p.jam_masuk || '-')}</td><td><span class="sim-badge ${badge(p.status)}">${esc(p.status)}</span></td></tr>`;
-                    }).join('')}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-          <div class="col-lg-5">
-            <div class="sim-card h-100">
-              <div class="sim-card-header">
-                <h3 class="sim-card-title"><i class="bi bi-whatsapp text-success"></i> Antrean WhatsApp Terbaru</h3>
-                ${role !== 'asesor' ? '<button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.processWa()">Kirim Antrean</button>' : ''}
-              </div>
-              <div class="sim-card-body d-flex flex-column gap-2">
-                ${db.waOutbox.slice(0, 3).map((w) => `
-                  <div class="p-3 rounded-3" style="background:#f8fafc;border:1px solid #e1e6ef">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                      <span class="fw-semibold small">${esc(w.penerima)}</span>
-                      <span class="sim-badge ${badge(w.status)}">${esc(w.status)}</span>
-                    </div>
-                    <div class="small text-muted">${esc(w.pesan)}</div>
+      ${filteredApps.length ? `
+        <div class="sim-launcher-grid">
+          ${filteredApps.map((app, idx) => {
+            const bCount = badges[app.key] || 0;
+            const subText = roleSubs[app.key] || app.sub;
+            return `
+              <a href="javascript:void(0)" onclick="SimDemo.openApp('${app.key}')" class="sim-app-tile" style="animation-delay:${idx * 40}ms">
+                <div class="sim-app-tile-icon-box">
+                  <div class="sim-squircle ${esc(app.sq)}">
+                    <i class="bi ${esc(app.icon)}"></i>
                   </div>
-                `).join('')}
-              </div>
-            </div>
-          </div>
+                  ${bCount > 0 ? `<span class="sim-icon-badge">${bCount}</span>` : ''}
+                  ${role === 'asesor' ? `<span class="sim-icon-state ro" title="Mode Read-Only"><i class="bi bi-eye-fill"></i></span>` : ''}
+                </div>
+                <div class="sim-app-title">${esc(app.short)}</div>
+                <div class="sim-app-desc">${esc(subText)}</div>
+              </a>
+            `;
+          }).join('')}
         </div>
-      ` : ''}
+      ` : `
+        <div class="text-center py-5 glass-panel rounded-4 mx-auto" style="max-width:420px">
+          <div class="fw-bold mb-1">Aplikasi tidak ditemukan</div>
+          <div class="small text-muted mb-3">Coba kata kunci lain atau tekan Reset Filter di Dock bawah.</div>
+          <button type="button" onclick="SimDemo.resetFilters()" class="btn-sim btn-sim-outline btn-sim-sm">Reset Filter</button>
+        </div>
+      `}
+
+      <!-- Floating Glossy macOS Dock -->
+      <div class="sim-floating-dock-wrap">
+        <div class="sim-floating-dock">
+          ${dockApps.map((a) => `
+            <button type="button" onclick="SimDemo.openApp('${a.key}')" class="sim-squircle sim-dock-item ${esc(a.sq)} border-0">
+              <span class="sim-dock-tooltip">${esc(a.short)}</span>
+              <i class="bi ${esc(a.icon)}"></i>
+            </button>
+          `).join('')}
+          <div class="sim-dock-divider"></div>
+          <button type="button" onclick="SimDemo.openPublicIzin()" class="sim-squircle sim-dock-item sq-kartu border-0">
+            <span class="sim-dock-tooltip">Portal Izin Ortu</span>
+            <i class="bi bi-envelope-paper-heart-fill"></i>
+          </button>
+          <button type="button" onclick="SimDemo.resetFilters()" class="sim-squircle sim-dock-item sq-slate border-0">
+            <span class="sim-dock-tooltip">Reset Filter</span>
+            <i class="bi bi-arrow-counterclockwise"></i>
+          </button>
+        </div>
+      </div>
     `;
   }
 
