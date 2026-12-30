@@ -157,6 +157,10 @@
     return [];
   }
 
+  let lastScanFeedback = null;
+  let activeCardData = null;
+  let activeSuratData = null;
+
   function renderNotifications(db) {
     const pendWa = db.waOutbox.filter((w) => w.status === 'pending').length;
     const pendIzin = db.izins.filter((i) => i.status === 'pending').length;
@@ -169,18 +173,18 @@
     if (cntEl) cntEl.textContent = total + ' Aktif';
     if (listEl) {
       listEl.innerHTML = `
-        <div class="sim-glass-subcard p-2">
+        <button type="button" class="sim-notif-item" onclick="SimDemo.openApp('presensi')">
           <div class="fw-bold">E-Presensi &bull; ${pendWa} Antrean WA, ${pendIzin} Izin</div>
-          <div class="text-muted" style="font-size:0.72rem">Pengajuan izin &amp; antrean WA siap diproses.</div>
-        </div>
-        <div class="sim-glass-subcard p-2">
+          <div class="text-muted" style="font-size:0.72rem">Klik untuk buka validasi izin &amp; antrean WA.</div>
+        </button>
+        <button type="button" class="sim-notif-item" onclick="SimDemo.openApp('bk')">
           <div class="fw-bold">E-BK &bull; ${pendLapor} Laporan Menunggu Validasi</div>
-          <div class="text-muted" style="font-size:0.72rem">Menunggu verifikasi berjenjang beraudit SPMI.</div>
-        </div>
-        <div class="sim-glass-subcard p-2">
+          <div class="text-muted" style="font-size:0.72rem">Klik untuk buka verifikasi berjenjang E-BK.</div>
+        </button>
+        <button type="button" class="sim-notif-item" onclick="SimDemo.openApp('siakad')">
           <div class="fw-bold">SIAKAD &bull; ${pendPrg} Perangkat Ajar Pending</div>
-          <div class="text-muted" style="font-size:0.72rem">Modul Ajar &amp; ATP menunggu review Waka Kurikulum.</div>
-        </div>
+          <div class="text-muted" style="font-size:0.72rem">Klik untuk buka monitoring &amp; validasi SIAKAD.</div>
+        </button>
       `;
     }
   }
@@ -224,7 +228,7 @@
     }
     if (titleEl && !isPortal) titleEl.textContent = appMeta.name;
 
-    // Scoped Sidebar Nav Items
+    // Scoped Sidebar Nav Items (ONLY active app menus — no other app icons)
     const navEl = document.getElementById('demoSidebarNav');
     if (navEl && !isPortal) {
       const items = buildScopedNavItems(db, scope);
@@ -239,19 +243,6 @@
           </a>
         `;
       }).join('');
-    }
-
-    // 4-Column Quick App Switcher inside Sidebar (ONLY authorized apps)
-    const quickWrap = document.getElementById('demoSidebarQuickWrap');
-    const quickGrid = document.getElementById('demoSidebarQuickApps');
-    const apps = SimStore.getAuthorizedApps(db.role);
-    if (quickWrap) quickWrap.classList.toggle('d-none', apps.length <= 1);
-    if (quickGrid) {
-      quickGrid.innerHTML = apps.map((a) => `
-        <a href="javascript:void(0)" onclick="SimDemo.openApp('${a.key}')" title="${esc(a.short)}" class="sim-squircle sim-quick-sq ${esc(a.sq)}">
-          <i class="bi ${esc(a.icon)}"></i>
-        </a>
-      `).join('');
     }
 
     renderNotifications(db);
@@ -273,7 +264,7 @@
     let html = '';
     switch (currentPage) {
       case 'master': html = SimModulesA.renderMaster(db, currentSub); break;
-      case 'presensi_scan': html = SimModulesA.renderPresensiScan(db); break;
+      case 'presensi_scan': html = SimModulesA.renderPresensiScan(db, { lastScan: lastScanFeedback }); break;
       case 'presensi_rekap': html = SimModulesA.renderPresensiRekap(db, currentSub); break;
       case 'izin_ortu': html = SimModulesA.renderIzinOrtu(db); break;
       case 'wa': html = SimModulesA.renderWa(db); break;
@@ -474,12 +465,28 @@
         }
       });
     },
+    showProfileInfo() {
+      const db = SimStore.get();
+      const meta = db.rolesMeta[db.role] || db.rolesMeta.admin;
+      const apps = SimStore.getAuthorizedApps(db.role).map((a) => a.short).join(', ');
+      Swal.fire({
+        icon: 'info',
+        title: meta.name,
+        text: `Peran aktif: ${meta.label} (${db.taActive}). Aplikasi aktif: ${apps}. Gunakan pemilih peran di kanan atas untuk mencoba peran lain.`,
+        confirmButtonText: 'Tutup',
+      });
+    },
     quickScan(code) {
       const db = SimStore.get();
       if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): tidak dapat mencatat scan.' }); return; }
       const nis = String(code || '').trim();
       const s = db.siswas.find((x) => x.nis === nis || x.nisn === nis);
-      if (!s) { Swal.fire({ toast: true, icon: 'error', title: 'NIS ' + nis + ' tidak ditemukan.' }); return; }
+      if (!s) {
+        lastScanFeedback = { type: 'error', title: 'Kartu Tidak Dikenal', detail: `NIS / NISN "${nis || '(kosong)'}" tidak ditemukan pada Master Data.` };
+        Swal.fire({ toast: true, icon: 'error', title: 'NIS ' + (nis || '(kosong)') + ' tidak ditemukan.' });
+        render();
+        return;
+      }
       const ex = db.presensi.find((p) => p.id_siswa === s.id && p.tanggal === SimStore.today);
       const nowMs = Date.now();
       const jam = new Date(nowMs).toTimeString().slice(0, 5);
@@ -487,16 +494,20 @@
         db.presensi.unshift({ id: nowMs, id_siswa: s.id, tanggal: SimStore.today, jam_masuk: jam, jam_pulang: '', status: 'Hadir', metode: 'usb_scanner', last_scan_ms: nowMs });
         SimStore.enqueueWa(s.no_wa, s.ortu, 'presensi_masuk', `[SMKN 1 Masbagik] ${s.nama} (${s.rombel}) tercatat MASUK pukul ${jam} WITA (Tepat Waktu).`);
         SimStore.save();
-        Swal.fire({ toast: true, icon: 'success', title: `MASUK • ${jam} WITA — ${s.nama} → WA Outbox (18 ms)` });
+        lastScanFeedback = { type: 'success', title: `MASUK • ${jam} WITA — ${s.nama} (${s.rombel})`, detail: `Tercatat Hadir (<20 ms) & notifikasi WA masuk antrean ke ${s.ortu}.` };
+        Swal.fire({ toast: true, icon: 'success', title: `MASUK • ${jam} WITA — ${s.nama} → WA Outbox` });
       } else if (ex.last_scan_ms && (nowMs - ex.last_scan_ms) < 5 * 60 * 1000) {
+        lastScanFeedback = { type: 'warning', title: `Debounce Anti-Duplikat (<5 mnt)`, detail: `${s.nama} baru saja dipindai. Tidak ada duplikasi WA.` };
         Swal.fire({ toast: true, icon: 'warning', title: `Debounce anti-duplikat (<5 mnt): ${s.nama} baru saja dipindai.` });
       } else if (!ex.jam_pulang) {
         ex.jam_pulang = jam;
         ex.last_scan_ms = nowMs;
         SimStore.enqueueWa(s.no_wa, s.ortu, 'presensi_pulang', `[SMKN 1 Masbagik] ${s.nama} (${s.rombel}) tercatat PULANG pukul ${jam} WITA.`);
         SimStore.save();
+        lastScanFeedback = { type: 'success', title: `PULANG • ${jam} WITA — ${s.nama} (${s.rombel})`, detail: `Jam pulang tersimpan & WA konfirmasi masuk antrean.` };
         Swal.fire({ toast: true, icon: 'success', title: `PULANG • ${jam} WITA — ${s.nama} → WA Outbox` });
       } else {
+        lastScanFeedback = { type: 'warning', title: `Sudah Lengkap Hari Ini`, detail: `${s.nama} sudah tercatat masuk (${ex.jam_masuk}) & pulang (${ex.jam_pulang}).` };
         Swal.fire({ toast: true, icon: 'warning', title: `${s.nama} sudah tercatat masuk & pulang hari ini.` });
       }
       render();
@@ -515,6 +526,7 @@
         }
       });
       SimStore.save();
+      lastScanFeedback = { type: 'warning', title: `Tutup Harian Selesai (${count} siswa Alfa)`, detail: count > 0 ? 'Siswa belum hadir (non-PKL) ditandai Alfa & diantrekan ke WA Outbox.' : 'Seluruh siswa aktif sudah memiliki status kehadiran hari ini.' };
       Swal.fire({ toast: true, icon: 'info', title: `${count} siswa belum hadir ditandai Alfa & diantrekan ke WA Outbox.` });
       render();
     },
@@ -524,7 +536,7 @@
       let c = 0;
       db.waOutbox.forEach((w) => { if (w.status === 'pending') { w.status = 'sent'; c++; } });
       SimStore.save();
-      Swal.fire({ toast: true, icon: 'success', title: `${c} antrean pesan WhatsApp berhasil dikirim (cron_wa).` });
+      Swal.fire({ toast: true, icon: 'success', title: c > 0 ? `${c} antrean pesan WhatsApp berhasil dikirim (cron_wa).` : 'Semua antrean WA sudah berstatus terkirim.' });
       render();
     },
     verifyOrtu() {
@@ -536,6 +548,7 @@
       verifiedOrtuSiswa = s;
       document.getElementById('ortuFormWrap').classList.remove('d-none');
       document.getElementById('ortuVerifiedBox').textContent = `✓ Terverifikasi: ${s.nama} (${s.rombel}) — NIS ${s.nis}`;
+      Swal.fire({ toast: true, icon: 'success', title: `Identitas terverifikasi: ${s.nama}` });
     },
     submitOrtuIzin() {
       if (!verifiedOrtuSiswa) return;
@@ -598,19 +611,52 @@
       if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
       const s = db.siswas.find((x) => x.id === sid);
       if (!s) return;
-      db.surats.push({ id: Date.now(), id_siswa: sid, tanggal: SimStore.today, poin });
+      activeSuratData = { siswa: s, poin };
+      const body = document.getElementById('demoSuratBody');
+      if (body) {
+        body.innerHTML = `
+          <div class="p-4 rounded-4" style="background:#FFFFFF;color:#0F172A;font-size:0.84rem;line-height:1.55">
+            <div class="text-center pb-2 mb-3" style="border-bottom:2px solid #0F172A">
+              <div style="font-size:0.72rem;font-weight:700">PEMERINTAH PROVINSI NUSA TENGGARA BARAT</div>
+              <div style="font-size:1.05rem;font-weight:800">SMK NEGERI 1 MASBAGIK</div>
+              <div style="font-size:0.7rem;color:#475569">Jl. Raya Masbagik, Lombok Timur, NTB &bull; Layanan Bimbingan Konseling</div>
+            </div>
+            <div class="d-flex justify-content-between mb-2" style="font-size:0.78rem">
+              <span>Nomor: <strong>421.5/108/BK-SMKN1/2026</strong></span>
+              <span>Masbagik, ${esc(SimStore.today)}</span>
+            </div>
+            <p class="mb-2">Yth. Bapak/Ibu Orang Tua/Wali dari <strong>${esc(s.nama)}</strong> (${esc(s.rombel)}),</p>
+            <p class="mb-2">Sehubungan dengan akumulasi poin pelanggaran ananda yang telah mencapai <strong style="color:#E11D48">${poin} Poin Valid</strong>, kami mengharap kehadiran Bapak/Ibu untuk pembinaan bersama pada:</p>
+            <div class="p-3 rounded-3 mb-2 font-mono-code" style="background:#F8FAFC;border:1px solid #CBD5E1;color:#0F172A">
+              Hari/Tanggal : Senin, 4 Januari 2027<br>
+              Pukul        : 09:00 WITA<br>
+              Tempat       : Ruang BK SMKN 1 Masbagik
+            </div>
+            <div class="small" style="color:#475569">Tembusan WA otomatis: Orang Tua (${esc(s.ortu)} — ${esc(s.no_wa)}), Wali Kelas &amp; Guru Wali (${esc(s.guru_wali)}).</div>
+          </div>
+        `;
+      }
+      const modalEl = document.getElementById('demoSuratModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    },
+    confirmSendSurat() {
+      if (!activeSuratData) return;
+      const db = SimStore.get();
+      const { siswa: s, poin } = activeSuratData;
+      db.surats.push({ id: Date.now(), id_siswa: s.id, tanggal: SimStore.today, poin });
       SimStore.enqueueWa(s.no_wa, s.ortu, 'bk_surat_panggilan', `[SMKN 1 Masbagik] Surat Panggilan Pembinaan diterbitkan a.n ${s.nama} (${poin} poin valid).`);
       SimStore.save();
-      Swal.fire({ icon: 'success', title: 'Surat Panggilan PDF Siap + WA Terantre', text: `Nomor: 421.5/001/BK-SMKN1MBG/2026 a.n ${s.nama} (${s.rombel}, ${poin} poin valid). Notifikasi telah masuk WA Outbox.` });
+      const modalEl = document.getElementById('demoSuratModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+      }
+      Swal.fire({ toast: true, icon: 'success', title: `Surat Panggilan a.n ${s.nama} diterbitkan & WA masuk antrean!` });
       render();
     },
     addPrestasiPrompt() {
-      const db = SimStore.get();
-      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): akses tulis diblokir.' }); return; }
-      db.prestasis.unshift({ id: Date.now(), id_siswa: 1, nama: 'Juara 1 Lomba Cyber Security SMK Tingkat Nasional', tingkat: 'Nasional', peringkat: 'Juara 1', poin: 50, tanggal: SimStore.today });
-      SimStore.save();
-      Swal.fire({ toast: true, icon: 'success', title: 'Prestasi ditambahkan → Komponen 4 Portal SPMI otomatis bertambah!' });
-      render();
+      this.createEntity('prestasi');
     },
     importSampleCsv() {
       const db = SimStore.get();
@@ -621,14 +667,106 @@
       }
       db.siswas.push({ id: Date.now(), nis: '2026091', nisn: '0091000091', nama: 'Lalu Hendra Saputra (CSV)', jk: 'L', tgl_lahir: '2009-05-11', id_rombel: 1, rombel: 'XI TKJ 1', jurusan: 'Teknik Komputer & Jaringan', guru_wali: 'Satriawan, S.Kom.', id_guru_wali: 5, ortu: 'H. Saputra', no_wa: '081907200091', pkl: false });
       SimStore.save();
-      Swal.fire({ toast: true, icon: 'success', title: 'Import CSV Dapodik sukses: 1 baris valid masuk, baris duplikat/kosong otomatis dilewati.' });
+      Swal.fire({ toast: true, icon: 'success', title: 'Import CSV Dapodik sukses: 1 baris valid masuk!' });
       render();
     },
     addSiswaPrompt() {
-      this.importSampleCsv();
+      this.createEntity('siswa');
     },
-    previewCard() {
-      this.go('master', 'kartu');
+    previewCard(type, id) {
+      const db = SimStore.get();
+      let card = null;
+      if (type === 'guru') {
+        const g = db.gurus.find((x) => x.id === id) || db.gurus[0];
+        if (!g) return;
+        card = {
+          theme: g.jenis === 'Staf' ? 'cr80-staf' : 'cr80-guru',
+          badge: g.jenis === 'Staf' ? 'KARTU STAF' : 'KARTU PENDIDIK',
+          nama: g.nama,
+          l1: 'NIP: ' + g.nip,
+          l2: 'Status: ' + g.jenis,
+          l3: g.jabatan,
+          code: g.nip,
+          initials: g.nama.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+        };
+      } else {
+        const s = db.siswas.find((x) => x.id === id) || db.siswas[0];
+        if (!s) return;
+        card = {
+          theme: 'cr80-siswa',
+          badge: 'KARTU PELAJAR',
+          nama: s.nama,
+          l1: 'NIS: ' + s.nis + ' / ' + s.nisn,
+          l2: 'Kelas: ' + s.rombel,
+          l3: s.jurusan,
+          code: s.nis,
+          initials: s.nama.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase(),
+        };
+      }
+      activeCardData = card;
+      this.flipCard('front');
+      const modalEl = document.getElementById('demoCardModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    },
+    flipCard(side) {
+      if (!activeCardData) return;
+      const c = activeCardData;
+      const isBack = side === 'back';
+      const btnF = document.getElementById('demoCardBtnFront');
+      const btnB = document.getElementById('demoCardBtnBack');
+      if (btnF && btnB) {
+        btnF.className = 'btn-sim btn-sim-sm ' + (!isBack ? 'btn-sim-primary' : 'btn-sim-outline');
+        btnB.className = 'btn-sim btn-sim-sm ' + (isBack ? 'btn-sim-primary' : 'btn-sim-outline');
+      }
+      const box = document.getElementById('demoCardBody');
+      if (!box) return;
+      if (!isBack) {
+        box.innerHTML = `
+          <div class="cr80-card">
+            <div class="cr80-header ${c.theme}">
+              <div style="display:flex;align-items:center;gap:5px"><img src="assets/img/logo-smkn1-masbagik.png" alt="Logo" style="width:16px;height:16px;background:#fff;border-radius:3px;padding:1px"><span style="font-size:8pt;font-weight:800">SMK NEGERI 1 MASBAGIK</span></div>
+              <span style="font-size:6pt;font-weight:700;background:rgba(255,255,255,0.22);padding:2px 6px;border-radius:99px">${esc(c.badge)}</span>
+            </div>
+            <div style="padding:2.5mm 3mm;display:flex;align-items:center;gap:2.5mm;flex:1">
+              <div style="width:14mm;height:19mm;border-radius:2mm;background:#eef2ff;border:0.3mm solid #c7d2fe;display:flex;align-items:center;justify-content:center;font-size:9pt;color:#4f46e5;font-weight:800;flex-shrink:0">${esc(c.initials)}</div>
+              <div style="flex:1;min-width:0;line-height:1.28">
+                <div style="font-size:8.2pt;font-weight:800;color:#0f172a;text-transform:uppercase">${esc(c.nama)}</div>
+                <div style="font-size:6.4pt;color:#475569;font-family:monospace">${esc(c.l1)}</div>
+                <div style="font-size:6.6pt;color:#334155;font-weight:600">${esc(c.l2)}</div>
+                <div style="font-size:6.2pt;color:#64748b">${esc(c.l3)}</div>
+              </div>
+              <div id="modalCardQr"></div>
+            </div>
+            <div style="padding:1.2mm 3mm 1.8mm;border-top:0.25mm solid #e2e8f0;display:flex;align-items:center;justify-content:space-between;background:#f8fafc">
+              <div id="modalCardBc" style="width:45mm"></div>
+              <div style="text-align:right;font-size:5.8pt;color:#64748b;line-height:1.2"><div style="font-weight:700;color:#334155">TA 2026/2027</div><div>Berlaku Aktif</div></div>
+            </div>
+          </div>
+        `;
+        JsBarcode(document.getElementById('modalCardBc'), c.code, { height: 18, fontSize: 8 });
+        new QRCode(document.getElementById('modalCardQr'), { text: c.code, width: 46 });
+      } else {
+        box.innerHTML = `
+          <div class="cr80-card">
+            <div class="cr80-header ${c.theme}">
+              <span style="font-size:7pt;font-weight:800">KETENTUAN PENGGUNAAN KARTU</span>
+              <span style="font-size:6.5pt;font-family:monospace">${esc(c.code)}</span>
+            </div>
+            <div style="padding:3mm 3.5mm;font-size:6.7pt;color:#334155;line-height:1.5;flex:1">
+              1. Identitas resmi warga SMKN 1 Masbagik.<br>
+              2. Wajib digunakan untuk E-Presensi, E-BK, Bengkel &amp; Perpustakaan.<br>
+              3. Dilarang memindahtangankan kepada pihak lain.<br>
+              4. Jika menemukan, mohon kembalikan ke Kantor SMKN 1 Masbagik.
+            </div>
+            <div style="padding:2mm 3.5mm;border-top:0.25mm solid #e2e8f0;display:flex;justify-content:space-between;align-items:flex-end;font-size:6pt;color:#64748b;background:#f8fafc">
+              <div>Jl. Raya Masbagik<br>Lombok Timur, NTB</div>
+              <div style="text-align:right">Kepala Sekolah<br><strong style="color:#0f172a">Makbuludin, S.Pd., M.Pd.</strong></div>
+            </div>
+          </div>
+        `;
+      }
     },
     appendScanCode(code) {
       const el = document.getElementById('srpItems');
@@ -636,6 +774,7 @@
       const arr = el.value.split(/[\s,;]+/).filter(Boolean);
       if (!arr.includes(code)) arr.push(code);
       el.value = arr.join(', ');
+      Swal.fire({ toast: true, icon: 'info', title: `Barcode ${code} ditambahkan ke daftar scan.` });
     },
     borrowAset(mode) {
       const db = SimStore.get();
@@ -677,8 +816,32 @@
     },
     previewStickers(mode) {
       const db = SimStore.get();
-      const items = db.asets.filter((a) => mode === 'perpus' ? a.jenis === 'perpus' : a.jenis === 'sarpras');
-      Swal.fire({ icon: 'info', title: `Stiker Barcode Siap Cetak (${items.length} item)`, text: items.map((i) => i.kode + ' (' + i.nama + ')').join(' • ') });
+      const isPerpus = mode === 'perpus';
+      const items = db.asets.filter((a) => isPerpus ? a.jenis === 'perpus' : a.jenis === 'sarpras');
+      const titleEl = document.getElementById('demoStickerTitle');
+      const bodyEl = document.getElementById('demoStickerBody');
+      if (titleEl) titleEl.textContent = `Stiker Barcode ${isPerpus ? 'Katalog Buku' : 'Aset Bengkel'} (${items.length} Item)`;
+      if (bodyEl) {
+        bodyEl.innerHTML = `
+          <div class="row g-3">
+            ${items.map((it) => `
+              <div class="col-sm-6">
+                <div class="p-3 rounded-3 text-center" style="background:#FFFFFF;color:#0F172A;border:1px dashed #94A3B8">
+                  <div style="font-size:0.66rem;font-weight:800;letter-spacing:0.04em;color:#1E3A5F">SMKN 1 MASBAGIK &bull; ${esc(it.unit)}</div>
+                  <div class="fw-bold small my-1">${esc(it.nama)}</div>
+                  <div class="sticker-bc mx-auto" data-code="${esc(it.kode)}" style="max-width:210px"></div>
+                  <div style="font-size:0.68rem;color:#64748B">Lokasi: ${esc(it.rak)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        bodyEl.querySelectorAll('.sticker-bc').forEach((el) => JsBarcode(el, el.dataset.code, { height: 28, fontSize: 10 }));
+      }
+      const modalEl = document.getElementById('demoStickerModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
     },
     assignInval(jid) {
       const db = SimStore.get();
@@ -698,7 +861,8 @@
       const materi = document.getElementById('jrMateri').value.trim();
       const bolos = document.getElementById('jrBolosChk').checked;
       const j = db.jadwals.find((x) => x.id === jid);
-      db.jurnals.unshift({ id: Date.now(), id_jadwal: jid, tanggal: SimStore.today, rombel: j.rombel, mapel: j.mapel, guru: j.guru, materi });
+      if (!j) { Swal.fire({ toast: true, icon: 'error', title: 'Pilih jadwal mengajar terlebih dahulu.' }); return; }
+      db.jurnals.unshift({ id: Date.now(), id_jadwal: jid, tanggal: SimStore.today, rombel: j.rombel, mapel: j.mapel, guru: j.guru, materi: materi || 'Pembelajaran sesuai ATP.' });
       if (bolos) {
         db.pelanggarans.unshift({ id: Date.now(), id_siswa: 2, id_master: 2, tanggal: SimStore.today, kategori: 'Sedang', poin: 15, nama_plg: 'Bolos jam pelajaran (tercatat gerbang)', kronologi: `Deteksi Bolos Jam pada ${j.mapel} (${j.rombel}). Hadir gerbang 07:19.`, pelapor: j.guru, status: 'pending', catatan_audit: '' });
       }
@@ -743,10 +907,14 @@
       render();
     },
     drillSpmi(key) {
-      const map = { siakad: ['siakad','monitoring'], sarpras: ['sarpras',''], dokumen: ['spmi',''], presensi: ['presensi_rekap','rekap'], bk: ['bk','validasi'], prestasi: ['bk','prestasi'] };
-      const [p, s] = map[key] || ['portal',''];
-      Swal.fire({ toast: true, icon: 'info', title: 'Membuka bukti transaksi riil...' });
-      this.go(p, s);
+      const map = { siakad: ['siakad','monitoring','Membuka bukti SIAKAD...'], sarpras: ['sarpras','','Membuka bukti Sarpras Bengkel...'], dokumen: ['spmi','','Menampilkan dokumen kebijakan SPMI...'], presensi: ['presensi_rekap','rekap','Membuka bukti E-Presensi...'], bk: ['bk','validasi','Membuka bukti Validasi E-BK...'], prestasi: ['bk','prestasi','Membuka bukti Prestasi Siswa...'] };
+      const [p, s, msg] = map[key] || ['portal','','Membuka bukti transaksi...'];
+      showLoader(msg, () => {
+        currentPage = p;
+        currentSub = s;
+        render();
+        window.scrollTo({ top: 0 });
+      }, 340);
     },
     approveRtl(id) {
       const db = SimStore.get();
@@ -756,6 +924,215 @@
       SimStore.save();
       Swal.fire({ toast: true, icon: 'success', title: 'RTL & Peningkatan Mutu disahkan Kepala Sekolah!' });
       render();
+    },
+    openFormModal(spec) {
+      if (!spec) return;
+      this._activeEditSpec = spec;
+      const titleEl = document.getElementById('demoEditTitle');
+      const bodyEl = document.getElementById('demoEditBody');
+      titleEl.textContent = spec.title;
+      bodyEl.innerHTML = '';
+
+      spec.fields.forEach((f) => {
+        const wrap = document.createElement('div');
+        wrap.className = 'mb-3';
+        const lbl = document.createElement('label');
+        lbl.className = 'form-label';
+        lbl.textContent = f.label;
+        wrap.appendChild(lbl);
+
+        let inp;
+        if (f.type === 'select') {
+          inp = document.createElement('select');
+          inp.className = 'form-select';
+          (f.options || []).forEach(([val, text]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = text;
+            if (String(val) === String(f.value)) opt.selected = true;
+            inp.appendChild(opt);
+          });
+        } else if (f.type === 'textarea') {
+          inp = document.createElement('textarea');
+          inp.className = 'form-control';
+          inp.rows = 3;
+          inp.value = f.value ?? '';
+        } else {
+          inp = document.createElement('input');
+          inp.type = f.type || 'text';
+          inp.className = 'form-control';
+          inp.value = f.value ?? '';
+        }
+        inp.name = f.name;
+        if (f.required) inp.required = true;
+        wrap.appendChild(inp);
+        bodyEl.appendChild(wrap);
+      });
+
+      const modalEl = document.getElementById('demoEditModal');
+      if (modalEl && window.bootstrap && window.bootstrap.Modal) {
+        window.bootstrap.Modal.getOrCreateInstance(modalEl).show();
+      }
+    },
+    createEntity(type) {
+      const db = SimStore.get();
+      if (db.role === 'asesor') { Swal.fire({ toast: true, icon: 'warning', title: 'Mode Asesor (Read-Only): tambah data dinonaktifkan.' }); return; }
+      const meta = db.rolesMeta[db.role] || db.rolesMeta.admin;
+
+      const creators = {
+        siswa: () => ({
+          title: 'Tambah Siswa Baru',
+          fields: [
+            { name: 'nis', label: 'NIS (Kode Scan)', value: '2026' + String(db.siswas.length + 10).padStart(3, '0'), required: true },
+            { name: 'nisn', label: 'NISN', value: '0091000' + String(db.siswas.length + 10).padStart(3, '0'), required: true },
+            { name: 'nama', label: 'Nama Lengkap', value: '', required: true },
+            { name: 'jk', label: 'Jenis Kelamin', type: 'select', value: 'L', options: [['L', 'Laki-laki'], ['P', 'Perempuan']] },
+            { name: 'id_rombel', label: 'Rombel', type: 'select', value: String(db.rombels[0]?.id || 1), options: db.rombels.map((r) => [String(r.id), r.nama]) },
+            { name: 'guru_wali', label: 'Guru Wali', type: 'select', value: db.gurus[4]?.nama || '', options: db.gurus.filter((g) => g.jenis === 'Guru').map((g) => [g.nama, g.nama]) },
+            { name: 'no_wa', label: 'No. WA Orang Tua', value: '081907200099' },
+          ],
+          apply: (v) => {
+            const rb = db.rombels.find((r) => String(r.id) === v.id_rombel) || db.rombels[0];
+            const gw = db.gurus.find((g) => g.nama === v.guru_wali);
+            db.siswas.unshift({
+              id: Date.now(), nis: v.nis.trim(), nisn: v.nisn.trim(), nama: v.nama.trim(), jk: v.jk,
+              tgl_lahir: '2009-07-15', id_rombel: rb.id, rombel: rb.nama, jurusan: rb.jurusan,
+              guru_wali: v.guru_wali, id_guru_wali: gw ? gw.id : 5, ortu: 'Orang Tua ' + v.nama.trim().split(' ')[0], no_wa: v.no_wa.trim(), pkl: false,
+            });
+          },
+        }),
+        guru: () => ({
+          title: 'Tambah Guru / Staf Baru',
+          fields: [
+            { name: 'nip', label: 'NIP / ID Pegawai', value: '199601012025011001', required: true },
+            { name: 'nama', label: 'Nama Lengkap & Gelar', value: '', required: true },
+            { name: 'jenis', label: 'Kategori', type: 'select', value: 'Guru', options: [['Guru', 'Guru (Emerald)'], ['Staf', 'Staf (Slate)']] },
+            { name: 'jabatan', label: 'Jabatan / Tugas', value: 'Guru Produktif', required: true },
+            { name: 'no_wa', label: 'No. WhatsApp', value: '081907100099' },
+          ],
+          apply: (v) => {
+            db.gurus.unshift({ id: Date.now(), nip: v.nip.trim(), nama: v.nama.trim(), jenis: v.jenis, jabatan: v.jabatan.trim(), no_wa: v.no_wa.trim() });
+          },
+        }),
+        rombel: () => ({
+          title: 'Tambah Rombel & Wali Kelas Baru',
+          fields: [
+            { name: 'nama', label: 'Nama Rombel', value: 'XII TKJ 1', required: true },
+            { name: 'tingkat', label: 'Tingkat', type: 'select', value: 'XII', options: [['X', 'Kelas X'], ['XI', 'Kelas XI'], ['XII', 'Kelas XII']] },
+            { name: 'jurusan', label: 'Jurusan', value: 'Teknik Komputer & Jaringan', required: true },
+            { name: 'wali', label: 'Wali Kelas', type: 'select', value: db.gurus[4]?.nama || '', options: db.gurus.filter((g) => g.jenis === 'Guru').map((g) => [g.nama, g.nama]) },
+          ],
+          apply: (v) => {
+            db.rombels.push({ id: Date.now(), nama: v.nama.trim(), tingkat: v.tingkat, jurusan: v.jurusan.trim(), wali: v.wali });
+          },
+        }),
+        konseling: () => ({
+          title: 'Catat Sesi Konseling Privat BK',
+          fields: [
+            { name: 'id_siswa', label: 'Siswa', type: 'select', value: String(db.siswas[0]?.id || 1), options: db.siswas.map((s) => [String(s.id), `${s.nama} (${s.rombel})`]) },
+            { name: 'tanggal', label: 'Tanggal', type: 'date', value: SimStore.today, required: true },
+            { name: 'topik', label: 'Topik Konseling', value: '', required: true },
+            { name: 'catatan_privat', label: 'Catatan Psikologis Privat (Hanya BK)', type: 'textarea', value: '', required: true },
+            { name: 'tindak_lanjut', label: 'Tindak Lanjut', type: 'textarea', value: '' },
+          ],
+          apply: (v) => {
+            db.konselings.unshift({ id: Date.now(), id_siswa: parseInt(v.id_siswa, 10), tanggal: v.tanggal || SimStore.today, topik: v.topik.trim(), catatan_privat: v.catatan_privat.trim(), tindak_lanjut: v.tindak_lanjut.trim() });
+          },
+        }),
+        prestasi: () => ({
+          title: 'Tambah Prestasi & Piagam Siswa',
+          fields: [
+            { name: 'id_siswa', label: 'Siswa', type: 'select', value: String(db.siswas[0]?.id || 1), options: db.siswas.map((s) => [String(s.id), `${s.nama} (${s.rombel})`]) },
+            { name: 'nama', label: 'Nama Lomba / Prestasi', value: '', required: true },
+            { name: 'tingkat', label: 'Tingkat', type: 'select', value: 'Provinsi', options: ['Sekolah', 'Kabupaten', 'Provinsi', 'Nasional'].map((x) => [x, x]) },
+            { name: 'peringkat', label: 'Peringkat', value: 'Juara 1', required: true },
+            { name: 'poin', label: 'Poin Apresiasi', type: 'number', value: '40', required: true },
+          ],
+          apply: (v) => {
+            db.prestasis.unshift({ id: Date.now(), id_siswa: parseInt(v.id_siswa, 10), nama: v.nama.trim(), tingkat: v.tingkat, peringkat: v.peringkat.trim(), poin: Math.max(0, parseInt(v.poin, 10) || 20), tanggal: SimStore.today });
+          },
+        }),
+        aset_sarpras: () => ({
+          title: 'Tambah Aset Bengkel / Sarpras',
+          fields: [
+            { name: 'kode', label: 'Kode Barcode', value: 'INV-TKJ-0' + (db.asets.length + 30), required: true },
+            { name: 'nama', label: 'Nama Alat / Aset', value: '', required: true },
+            { name: 'unit', label: 'Unit Bengkel', value: 'Bengkel TKJ', required: true },
+            { name: 'stok_total', label: 'Jumlah Stok', type: 'number', value: '5', required: true },
+            { name: 'rak', label: 'Lokasi Rak / Lemari', value: 'Rak Lab TKJ B1' },
+          ],
+          apply: (v) => {
+            const st = Math.max(1, parseInt(v.stok_total, 10) || 1);
+            db.asets.unshift({ id: Date.now(), jenis: 'sarpras', kode: v.kode.trim().toUpperCase(), nama: v.nama.trim(), unit: v.unit.trim(), stok_total: st, stok_tersedia: st, rak: v.rak.trim() });
+          },
+        }),
+        aset_perpus: () => ({
+          title: 'Tambah Katalog Buku Perpustakaan',
+          fields: [
+            { name: 'kode', label: 'Kode Barcode Buku', value: 'BUKU-0' + (db.asets.length + 500), required: true },
+            { name: 'nama', label: 'Judul Buku', value: '', required: true },
+            { name: 'stok_total', label: 'Jumlah Eksemplar', type: 'number', value: '10', required: true },
+            { name: 'rak', label: 'Lokasi Rak', value: 'Rak 006 Produktif' },
+          ],
+          apply: (v) => {
+            const st = Math.max(1, parseInt(v.stok_total, 10) || 1);
+            db.asets.unshift({ id: Date.now(), jenis: 'perpus', unit: 'Perpustakaan', kode: v.kode.trim().toUpperCase(), nama: v.nama.trim(), stok_total: st, stok_tersedia: st, rak: v.rak.trim() });
+          },
+        }),
+        perangkat: () => ({
+          title: 'Unggah Perangkat Ajar Baru',
+          fields: [
+            { name: 'jenis', label: 'Jenis Dokumen', type: 'select', value: 'Modul Ajar', options: ['Modul Ajar', 'CP', 'ATP', 'Prota', 'Promes'].map((x) => [x, x]) },
+            { name: 'mapel', label: 'Kode / Mata Pelajaran', value: 'RPL-PWB', required: true },
+            { name: 'judul', label: 'Judul Perangkat Ajar', value: '', required: true },
+          ],
+          apply: (v) => {
+            db.perangkats.unshift({ id: Date.now(), guru: meta.guruName || meta.name, jenis: v.jenis, mapel: v.mapel.trim(), judul: v.judul.trim(), status: 'pending', catatan: '' });
+          },
+        }),
+        supervisi: () => ({
+          title: 'Catat Supervisi Akademik Baru',
+          fields: [
+            { name: 'guru', label: 'Guru Disupervisi', type: 'select', value: db.gurus[4]?.nama || '', options: db.gurus.filter((g) => g.jenis === 'Guru').map((g) => [g.nama, g.nama]) },
+            { name: 'rombel', label: 'Kelas', type: 'select', value: db.rombels[0]?.nama || 'XI TKJ 1', options: db.rombels.map((r) => [r.nama, r.nama]) },
+            { name: 'mapel', label: 'Mata Pelajaran', value: 'Administrasi Infrastruktur Jaringan', required: true },
+            { name: 'skor', label: 'Skor Akhir (0–100)', type: 'number', value: '88', required: true },
+            { name: 'rekomendasi', label: 'Rekomendasi Pembinaan', type: 'textarea', value: 'Tingkatkan diferensiasi asesmen praktik.', required: true },
+          ],
+          apply: (v) => {
+            const sk = Math.max(0, Math.min(100, parseFloat(v.skor) || 85));
+            db.supervisis.unshift({ id: Date.now(), tanggal: SimStore.today, guru: v.guru, mapel: v.mapel.trim(), rombel: v.rombel, skor: sk, predikat: sk >= 90 ? 'Amat Baik' : (sk >= 78 ? 'Baik' : 'Cukup'), rekomendasi: v.rekomendasi.trim() });
+          },
+        }),
+        dokumen: () => ({
+          title: 'Tambah Dokumen Kebijakan SPMI',
+          fields: [
+            { name: 'kategori', label: 'Kategori', type: 'select', value: 'SOP', options: ['KSP', 'SK', 'SOP', 'Lainnya'].map((x) => [x, x]) },
+            { name: 'nomor', label: 'Nomor Dokumen', value: 'SOP-MUTU-0' + (db.spmiDokumens.length + 1) + '/2026', required: true },
+            { name: 'judul', label: 'Judul Dokumen', value: '', required: true },
+          ],
+          apply: (v) => {
+            db.spmiDokumens.unshift({ id: Date.now(), kategori: v.kategori, nomor: v.nomor.trim(), judul: v.judul.trim(), status: 'disahkan' });
+          },
+        }),
+        rtl: () => ({
+          title: 'Tambah Temuan AMI & RTL SPMI',
+          fields: [
+            { name: 'kode', label: 'Kode Indikator', value: 'K1.01', required: true },
+            { name: 'indikator', label: 'Nama Indikator', value: 'Kualitas Pembelajaran & KBM', required: true },
+            { name: 'temuan', label: 'Temuan Audit', type: 'textarea', value: '', required: true },
+            { name: 'rtl', label: 'Rencana Tindak Lanjut (RTL)', type: 'textarea', value: '', required: true },
+            { name: 'pic', label: 'PIC Penanggung Jawab', value: meta.name, required: true },
+            { name: 'tenggat', label: 'Tenggat', type: 'date', value: '2027-01-20', required: true },
+          ],
+          apply: (v) => {
+            db.spmiRtls.unshift({ id: Date.now(), kode: v.kode.trim(), indikator: v.indikator.trim(), temuan: v.temuan.trim(), rtl: v.rtl.trim(), pic: v.pic.trim(), tenggat: v.tenggat, disahkan: false });
+          },
+        }),
+      };
+
+      const spec = creators[type] ? creators[type]() : null;
+      this.openFormModal(spec);
     },
     editEntity(type, id) {
       const db = SimStore.get();

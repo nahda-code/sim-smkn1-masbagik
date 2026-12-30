@@ -133,12 +133,12 @@ if (! empty($authUser['nama_lengkap'])) {
       </div>
     </div>
 
-    <!-- Prominent Back to Portal Icon Button -->
+    <!-- Prominent Back to Portal Button -->
     <?php if (! ($isAsesor ?? false)): ?>
     <div class="sim-sidebar-back-wrap">
-      <a href="<?= site_url('portal') ?>" class="btn-glossy w-100 py-2" style="font-size:0.78rem" data-load-msg="Kembali ke Portal Icon...">
-        <i class="bi bi-grid-3x3-gap-fill"></i>
-        <span>Kembali ke Portal Icon</span>
+      <a href="<?= site_url('portal') ?>" class="btn-glossy w-100 py-2" style="font-size:0.78rem" data-load-msg="Kembali ke Portal Aplikasi...">
+        <i class="bi bi-house-door-fill"></i>
+        <span>Kembali ke Portal</span>
       </a>
     </div>
     <?php endif; ?>
@@ -236,17 +236,6 @@ if (! empty($authUser['nama_lengkap'])) {
         <?php endif; ?>
         <a href="<?= site_url('spmi/asesor') ?>" class="sim-nav-link <?= $menuKey === 'spmi_asesor' ? 'active' : '' ?>"><i class="bi bi-eye"></i><span>Mode Visitasi Asesor</span></a>
       <?php endif; ?>
-
-      <?php if (! ($isAsesor ?? false) && count($switcherApps) > 1): ?>
-        <div class="sim-nav-section mt-3">Pindah Cepat Aplikasi</div>
-        <div class="sim-sidebar-quick-grid">
-          <?php foreach ($switcherApps as $sa): ?>
-            <a href="<?= $sa['url'] ?>" title="<?= esc($sa['label']) ?>" class="sim-squircle sim-quick-sq <?= esc($sa['sq']) ?>" data-load-msg="<?= esc($sa['msg']) ?>">
-              <i class="bi <?= esc($sa['icon']) ?>"></i>
-            </a>
-          <?php endforeach; ?>
-        </div>
-      <?php endif; ?>
     </nav>
 
     <div class="sim-sidebar-footer">
@@ -282,8 +271,8 @@ if (! empty($authUser['nama_lengkap'])) {
         <?php else: ?>
           <button type="button" class="btn-icon-sm" id="simSidebarToggle" title="Toggle Sidebar"><i class="bi bi-list fs-5"></i></button>
           <?php if (! ($isAsesor ?? false)): ?>
-            <a href="<?= site_url('portal') ?>" class="glass-pill px-3 py-1 rounded-3 d-none d-sm-inline-flex" style="font-size:0.75rem;font-weight:700" data-load-msg="Kembali ke Portal Icon...">
-              <i class="bi bi-grid-3x3-gap-fill"></i><span>Portal Icon</span>
+            <a href="<?= site_url('portal') ?>" class="glass-pill px-3 py-1 rounded-3 d-none d-sm-inline-flex" style="font-size:0.75rem;font-weight:700" data-load-msg="Kembali ke Portal Aplikasi...">
+              <i class="bi bi-house-door-fill"></i><span>Portal</span>
             </a>
           <?php endif; ?>
           <div class="min-w-0" style="line-height:1.18">

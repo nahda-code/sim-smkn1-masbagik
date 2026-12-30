@@ -166,7 +166,10 @@
           </div>
         ` : `
           <div class="sim-card">
-            <div class="sim-card-header"><h2 class="sim-card-title"><i class="bi bi-lock-fill text-danger"></i> Ruang Catatan Konseling Privat BK</h2></div>
+            <div class="sim-card-header">
+              <h2 class="sim-card-title"><i class="bi bi-lock-fill text-danger"></i> Ruang Catatan Konseling Privat BK</h2>
+              <button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity('konseling')"><i class="bi bi-plus-lg"></i> Catat Sesi Konseling</button>
+            </div>
             <div class="sim-table-wrap">
               <table class="sim-table">
                 <thead><tr><th>Tanggal</th><th>Siswa</th><th>Topik</th><th>Catatan Psikologis Privat</th><th>Tindak Lanjut</th><th class="text-end">Edit</th></tr></thead>
@@ -184,7 +187,7 @@
         <div class="sim-card">
           <div class="sim-card-header">
             <h2 class="sim-card-title"><i class="bi bi-trophy-fill text-warning"></i> Galeri Prestasi &amp; Piagam (Komponen 4 SPMI)</h2>
-            ${db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.addPrestasiPrompt()"><i class="bi bi-plus-lg"></i> Tambah Prestasi</button>' : ''}
+            ${db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'prestasi\')"><i class="bi bi-plus-lg"></i> Tambah Prestasi</button>' : ''}
           </div>
           <div class="sim-table-wrap">
             <table class="sim-table">
@@ -214,7 +217,10 @@
           <h2>${isPerpus ? 'Dashboard Perpustakaan Sekolah' : 'Dashboard Sarpras Bengkel & Alat Praktik'}</h2>
           <p>${isPerpus ? 'Kelola sirkulasi peminjaman buku double-scan, katalog pustaka, dan stiker barcode buku.' : 'Kelola peminjaman alat praktik bengkel jurusan, verifikasi kondisi kembali, dan tiket pemeliharaan.'}</p>
         </div>
-        <button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.previewStickers('${isPerpus?'perpus':'sarpras'}')"><i class="bi bi-upc"></i> Cetak Stiker Barcode</button>
+        <div class="sim-btn-cluster">
+          ${db.role !== 'asesor' ? `<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity('${isPerpus ? 'aset_perpus' : 'aset_sarpras'}')"><i class="bi bi-plus-lg"></i> Tambah ${isPerpus ? 'Buku' : 'Aset'}</button>` : ''}
+          <button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.previewStickers('${isPerpus?'perpus':'sarpras'}')"><i class="bi bi-upc"></i> Cetak Stiker Barcode</button>
+        </div>
       </div>
 
       <div class="row g-4 mb-4">
@@ -398,7 +404,10 @@
         </div>
       ` : tab === 'perangkat' ? `
         <div class="sim-card">
-          <div class="sim-card-header"><h2 class="sim-card-title">${isWaka ? 'Validasi Perangkat Ajar Waka Kurikulum' : 'Daftar Perangkat Ajar Saya'}</h2></div>
+          <div class="sim-card-header">
+            <h2 class="sim-card-title">${isWaka ? 'Validasi Perangkat Ajar Waka Kurikulum' : 'Daftar Perangkat Ajar Saya'}</h2>
+            ${db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'perangkat\')"><i class="bi bi-upload"></i> Unggah Perangkat Ajar</button>' : ''}
+          </div>
           <div class="sim-table-wrap">
             <table class="sim-table">
               <thead><tr><th>Guru</th><th>Jenis</th><th>Judul</th><th>Status</th><th class="text-end">Aksi</th></tr></thead>
@@ -436,7 +445,10 @@
         </div>
       ` : `
         <div class="sim-card">
-          <div class="sim-card-header"><h2 class="sim-card-title">Supervisi Akademik Berbasis Rubrik Digital</h2></div>
+          <div class="sim-card-header">
+            <h2 class="sim-card-title">Supervisi Akademik Berbasis Rubrik Digital</h2>
+            ${isWaka && db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'supervisi\')"><i class="bi bi-plus-lg"></i> Catat Supervisi</button>' : ''}
+          </div>
           <div class="sim-table-wrap">
             <table class="sim-table">
               <thead><tr><th>Tanggal</th><th>Guru</th><th>Mapel &amp; Kelas</th><th>Skor Akhir</th><th>Predikat</th><th>Rekomendasi</th><th class="text-end">Edit</th></tr></thead>
@@ -494,12 +506,15 @@
       </div>
 
       <div class="sim-card mb-4">
-        <div class="sim-card-header"><h3 class="sim-card-title"><i class="bi bi-file-earmark-check text-primary"></i> Dokumen Kebijakan Statis (KSP, SK &amp; SOP)</h3></div>
+        <div class="sim-card-header">
+          <h3 class="sim-card-title"><i class="bi bi-file-earmark-check text-primary"></i> Dokumen Kebijakan Statis (KSP, SK &amp; SOP)</h3>
+          ${!readOnly ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'dokumen\')"><i class="bi bi-plus-lg"></i> Tambah Dokumen</button>' : ''}
+        </div>
         <div class="sim-card-body">
           <div class="row g-2">
             ${db.spmiDokumens.map((d) => `
               <div class="col-md-6">
-                <div class="p-3 rounded-3 d-flex justify-content-between align-items-center gap-2" style="background:#f8fafc;border:1px solid #e2e8f0">
+                <div class="sim-glass-subcard d-flex justify-content-between align-items-center gap-2">
                   <div>
                     <span class="sim-badge sim-badge-indigo">${esc(d.kategori)}</span>
                     <div class="fw-semibold small mt-1">${esc(d.judul)}</div>
@@ -514,7 +529,10 @@
       </div>
 
       <div class="sim-card">
-        <div class="sim-card-header"><h3 class="sim-card-title"><i class="bi bi-check2-all text-success"></i> Siklus PPEPP: Evaluasi AMI, RTL &amp; Pengesahan Kepala Sekolah</h3></div>
+        <div class="sim-card-header">
+          <h3 class="sim-card-title"><i class="bi bi-check2-all text-success"></i> Siklus PPEPP: Evaluasi AMI, RTL &amp; Pengesahan Kepala Sekolah</h3>
+          ${!readOnly ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'rtl\')"><i class="bi bi-plus-lg"></i> Tambah Temuan / RTL</button>' : ''}
+        </div>
         <div class="sim-table-wrap">
           <table class="sim-table">
             <thead><tr><th>Indikator</th><th>Temuan &amp; RTL</th><th>PIC &amp; Tenggat</th><th class="text-end">Aksi &amp; Pengesahan</th></tr></thead>

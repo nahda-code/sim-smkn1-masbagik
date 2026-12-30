@@ -135,21 +135,17 @@
       </div>
     </div>
 
-    <!-- Prominent Back to Portal Icon Button -->
+    <!-- Prominent Back to Portal Button -->
     <div class="sim-sidebar-back-wrap">
       <button type="button" onclick="SimDemo.backToPortal()" class="btn-glossy w-100 py-2" style="font-size:0.78rem">
-        <i class="bi bi-grid-3x3-gap-fill"></i>
-        <span>Kembali ke Portal Icon</span>
+        <i class="bi bi-house-door-fill"></i>
+        <span>Kembali ke Portal</span>
       </button>
     </div>
 
-    <!-- Scoped Sidebar Nav + 4-Col Quick App Switcher -->
+    <!-- Scoped Sidebar Nav (ONLY active app menus — no other app icons) -->
     <nav class="sim-sidebar-nav">
       <div id="demoSidebarNav"></div>
-      <div id="demoSidebarQuickWrap" class="mt-3">
-        <div class="sim-nav-section">Pindah Cepat Aplikasi</div>
-        <div class="sim-sidebar-quick-grid" id="demoSidebarQuickApps"></div>
-      </div>
     </nav>
 
     <div class="sim-sidebar-footer">
@@ -186,7 +182,7 @@
             <i class="bi bi-list fs-5"></i>
           </button>
           <button type="button" onclick="SimDemo.backToPortal()" class="glass-pill px-3 py-1 rounded-3 d-none d-sm-inline-flex flex-shrink-0" style="font-size:0.75rem;font-weight:700">
-            <i class="bi bi-grid-3x3-gap-fill"></i><span>Portal Icon</span>
+            <i class="bi bi-house-door-fill"></i><span>Portal</span>
           </button>
           <div class="min-w-0" style="line-height:1.18">
             <h1 class="sim-page-title" id="demoPageTitle">Dashboard</h1>
@@ -234,7 +230,7 @@
             <i class="bi bi-bell"></i>
             <span class="position-absolute top-0 end-0 translate-middle p-1 rounded-circle bg-danger" style="width:8px;height:8px;margin-top:7px;margin-right:2px"></span>
           </button>
-          <div class="dropdown-menu dropdown-menu-end p-3" style="width:295px">
+          <div class="dropdown-menu dropdown-menu-end p-3" style="width:305px">
             <div class="d-flex align-items-center justify-content-between pb-2 mb-2" style="border-bottom:1px solid var(--divider)">
               <span class="fw-bold small">Notifikasi Sistem</span>
               <span class="sim-badge sim-badge-rose" id="demoNotifCount">Aktif</span>
@@ -243,13 +239,13 @@
           </div>
         </div>
 
-        <div class="sim-user-chip d-none d-md-inline-flex">
+        <button type="button" onclick="SimDemo.showProfileInfo()" class="sim-user-chip d-none d-md-inline-flex" style="cursor:pointer" title="Info Akun Aktif">
           <span class="sim-avatar" id="demoAvatar">AH</span>
-          <div style="line-height:1.15">
+          <div class="text-start" style="line-height:1.15">
             <div class="fw-bold" style="font-size:0.76rem" id="demoUserName">Ahmad Hidayat</div>
             <div class="text-muted" style="font-size:0.65rem" id="demoUserRole">Waka Kurikulum</div>
           </div>
-        </div>
+        </button>
 
         <button type="button" onclick="SimDemo.logout()" id="demoTopbarLogout" class="btn-icon-sm btn-soft-rose" title="Keluar SSO">
           <i class="bi bi-box-arrow-right"></i>
@@ -261,7 +257,7 @@
   </div>
 </div>
 
-<!-- Universal Glossy Demo Edit Modal -->
+<!-- Universal Glossy Create / Edit Modal -->
 <div class="modal fade" id="demoEditModal" tabindex="-1">
   <div class="modal-dialog modal-dialog-centered">
     <div class="modal-content">
@@ -273,9 +269,76 @@
         <div class="modal-body" id="demoEditBody"></div>
         <div class="modal-footer">
           <button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button>
-          <button type="submit" class="btn-sim btn-sim-primary"><i class="bi bi-check2-circle"></i> Simpan Perubahan</button>
+          <button type="submit" class="btn-sim btn-sim-primary"><i class="bi bi-check2-circle"></i> Simpan</button>
         </div>
       </form>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive CR80 Card Preview Modal (Front / Back Flip + Real Barcode & QR) -->
+<div class="modal fade" id="demoCardModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">Pratinjau Kartu Warga CR80</h5>
+          <div class="small text-muted">Ukuran ISO 85,6 × 53,98 mm • Code-128 &amp; QR Siap Scan</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="d-flex justify-content-center gap-2 mb-3">
+          <button type="button" id="demoCardBtnFront" onclick="SimDemo.flipCard('front')" class="btn-sim btn-sim-primary btn-sim-sm">Sisi Depan</button>
+          <button type="button" id="demoCardBtnBack" onclick="SimDemo.flipCard('back')" class="btn-sim btn-sim-outline btn-sim-sm">Sisi Belakang</button>
+        </div>
+        <div id="demoCardBody" class="d-flex justify-content-center"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" onclick="window.print()" class="btn-sim btn-sim-primary"><i class="bi bi-printer"></i> Cetak / Save PDF</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Surat Panggilan Orang Tua PDF Preview Modal (E-BK) -->
+<div class="modal fade" id="demoSuratModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold mb-0">Pratinjau Surat Panggilan Orang Tua (PDF)</h5>
+          <div class="small text-muted">Format Resmi BK SMKN 1 Masbagik • Otomatis Antre WA Ortu, WK &amp; GW</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="demoSuratBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Batal</button>
+        <button type="button" onclick="window.print()" class="btn-sim btn-soft-indigo"><i class="bi bi-printer"></i> Cetak PDF</button>
+        <button type="button" onclick="SimDemo.confirmSendSurat()" class="btn-sim btn-sim-rose"><i class="bi bi-whatsapp"></i> Terbitkan &amp; Kirim WA</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Interactive Barcode Stickers Sheet Modal (Sarpras & Perpustakaan) -->
+<div class="modal fade" id="demoStickerModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h5 class="modal-title fw-bold mb-0" id="demoStickerTitle">Stiker Barcode Siap Cetak</h5>
+          <div class="small text-muted">Code-128B ISO • Siap ditempel pada aset bengkel / buku perpustakaan</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="demoStickerBody"></div>
+      <div class="modal-footer">
+        <button type="button" class="btn-sim btn-sim-outline" data-bs-dismiss="modal">Tutup</button>
+        <button type="button" onclick="window.print()" class="btn-sim btn-sim-primary"><i class="bi bi-printer"></i> Cetak Stiker / Save PDF</button>
+      </div>
     </div>
   </div>
 </div>

@@ -150,8 +150,10 @@
               <button class="sim-seg-btn ${tab==='kartu'?'active':''}" onclick="SimDemo.go('master','kartu')"><i class="bi bi-credit-card-2-front"></i> Studio Kartu CR80</button>
             </div>
             <div class="sim-btn-cluster">
-              ${db.role !== 'asesor' ? '<button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.importSampleCsv()"><i class="bi bi-file-earmark-spreadsheet"></i> Simulasi Import CSV Dapodik</button>' : '<span class="sim-badge sim-badge-slate"><i class="bi bi-eye"></i> Read-Only Asesor</span>'}
-              ${db.role !== 'asesor' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.addSiswaPrompt()"><i class="bi bi-plus-lg"></i> Tambah Siswa</button>' : ''}
+              ${db.role !== 'asesor' ? '<button class="btn-sim btn-soft-indigo btn-sim-sm" onclick="SimDemo.importSampleCsv()"><i class="bi bi-file-earmark-spreadsheet"></i> Import CSV Dapodik</button>' : '<span class="sim-badge sim-badge-slate"><i class="bi bi-eye"></i> Read-Only Asesor</span>'}
+              ${db.role !== 'asesor' && tab === 'siswa' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'siswa\')"><i class="bi bi-plus-lg"></i> Tambah Siswa</button>' : ''}
+              ${db.role !== 'asesor' && tab === 'guru' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'guru\')"><i class="bi bi-plus-lg"></i> Tambah Guru/Staf</button>' : ''}
+              ${db.role !== 'asesor' && tab === 'rombel' ? '<button class="btn-sim btn-sim-primary btn-sim-sm" onclick="SimDemo.createEntity(\'rombel\')"><i class="bi bi-plus-lg"></i> Tambah Rombel</button>' : ''}
             </div>
           </div>
         </div>
@@ -161,7 +163,7 @@
         <div class="sim-card">
           <div class="sim-card-header">
             <h2 class="sim-card-title"><i class="bi bi-people text-primary"></i> Daftar Peserta Didik (Wali Kelas vs Guru Wali)</h2>
-            <button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.go('master','kartu')"><i class="bi bi-printer"></i> Cetak Kartu CR80</button>
+            <button class="btn-sim btn-soft-emerald btn-sim-sm" onclick="SimDemo.go('master','kartu')"><i class="bi bi-printer"></i> Studio Kartu CR80</button>
           </div>
           <div class="sim-table-wrap">
             <table class="sim-table" data-sim-dt>
@@ -273,7 +275,16 @@
     `;
   }
 
-  function renderPresensiScan(db) {
+  function renderPresensiScan(db, uiState) {
+    const fb = uiState && uiState.lastScan;
+    const fbStyle = !fb
+      ? 'background:var(--subcard-bg);border:1.5px dashed var(--glass-border)'
+      : (fb.type === 'success'
+        ? 'background:rgba(16,185,129,0.16);border:1.5px solid rgba(16,185,129,0.45)'
+        : (fb.type === 'warning'
+          ? 'background:rgba(245,158,11,0.16);border:1.5px solid rgba(245,158,11,0.45)'
+          : 'background:rgba(244,63,94,0.16);border:1.5px solid rgba(244,63,94,0.45)'));
+
     return `
       <div class="row g-4">
         <div class="col-lg-5">
@@ -286,21 +297,21 @@
               <form onsubmit="event.preventDefault(); SimDemo.quickScan(document.getElementById('demoScanInput').value)">
                 <label class="form-label">Scanner USB / Bluetooth atau NIS Siswa</label>
                 <div class="input-group mb-3">
-                  <span class="input-group-text bg-white"><i class="bi bi-upc-scan text-primary"></i></span>
+                  <span class="input-group-text"><i class="bi bi-upc-scan text-primary"></i></span>
                   <input type="text" id="demoScanInput" class="form-control form-control-lg font-mono-code" placeholder="Ketik 2026004 atau 2026007..." autofocus>
                   <button class="btn-sim btn-sim-primary" type="submit"><i class="bi bi-lightning-fill"></i> Proses</button>
                 </div>
               </form>
               <div class="small text-muted mb-2">Tes cepat 1 klik (simulasi tap kartu siswa):</div>
               <div class="sim-btn-cluster mb-4">
-                ${db.siswas.slice(0, 6).map((s) => `<button class="btn-sim btn-soft-indigo btn-sim-sm font-mono-code" onclick="SimDemo.quickScan('${s.nis}')">${s.nis} • ${esc(s.nama.split(' ')[0])}</button>`).join('')}
+                ${db.siswas.slice(0, 6).map((s) => `<button type="button" class="btn-sim btn-soft-indigo btn-sim-sm font-mono-code" onclick="SimDemo.quickScan('${s.nis}')">${s.nis} • ${esc(s.nama.split(' ')[0])}</button>`).join('')}
               </div>
-              <div id="demoScanFb" class="p-4 rounded-4 text-center mb-4" style="background:#f8fafc;border:1.5px dashed #cbd5e1">
-                <div class="fw-bold">Siap Menerima Scan Kartu Warga</div>
-                <div class="small text-muted">Setiap scan langsung dicatat + antre WA ke orang tua secara asinkron.</div>
+              <div id="demoScanFb" class="p-3 rounded-4 text-center mb-4" style="${fbStyle}">
+                <div class="fw-bold">${fb ? esc(fb.title) : 'Siap Menerima Scan Kartu Warga'}</div>
+                <div class="small text-muted mt-1">${fb ? esc(fb.detail) : 'Setiap scan langsung dicatat + antre WA ke orang tua secara asinkron.'}</div>
               </div>
               <div class="sim-btn-cluster">
-                ${db.role !== 'asesor' ? '<button class="btn-sim btn-soft-rose btn-sim-sm w-100" onclick="SimDemo.closeDailyAlfa()"><i class="bi bi-calendar-x"></i> Tutup Presensi Hari Ini (Generate Alfa &amp; Antre WA)</button>' : ''}
+                ${db.role !== 'asesor' ? '<button type="button" class="btn-sim btn-soft-rose btn-sim-sm w-100" onclick="SimDemo.closeDailyAlfa()"><i class="bi bi-calendar-x"></i> Tutup Presensi Hari Ini (Generate Alfa &amp; Antre WA)</button>' : ''}
               </div>
             </div>
           </div>
